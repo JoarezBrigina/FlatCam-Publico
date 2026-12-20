@@ -128,6 +128,7 @@ class Film(AppTool):
 
         self.ui.punch_cb.set_value(False)
         self.ui.source_punch.set_value('exc')
+        self.ui.on_punch_source('exc')
 
         self.ui.film_scale_cb.set_value(self.app.defaults["tools_film_scale_cb"])
         self.ui.film_scalex_entry.set_value(float(self.app.defaults["tools_film_scale_x_entry"]))
@@ -260,27 +261,41 @@ class Film(AppTool):
 
         film_obj = self.app.collection.get_by_name(name)
 
-        if source == 'exc':
+        if source in ('exc', 'all_exc'):
             log.debug("ToolFilm.Film.generate_positive_punched_film() with Excellon source started ...")
 
-            try:
-                exc_name = self.ui.exc_combo.currentText()
-            except Exception:
+            if source == 'all_exc':
+                drill_objects = [obj for obj in self.app.collection.get_list() if obj.kind == 'excellon']
+            else:
+                exc_obj = self.app.collection.get_by_name(self.ui.exc_combo.currentText())
+                drill_objects = [exc_obj] if exc_obj is not None else []
+
+            if not drill_objects:
                 self.app.inform.emit('[ERROR_NOTCL] %s' %
                                      _("No Excellon object selected. Load an object for punching reference and retry."))
                 return
 
-            exc_obj = self.app.collection.get_by_name(exc_name)
-            exc_solid_geometry = MultiPolygon(exc_obj.solid_geometry)
-            punched_solid_geometry = MultiPolygon(film_obj.solid_geometry).difference(exc_solid_geometry)
+            exc_solid_geometry = unary_union([unary_union(obj.solid_geometry) for obj in drill_objects])
+            film_solid_geometry = unary_union(film_obj.solid_geometry)
+            punched_solid_geometry = film_solid_geometry.difference(exc_solid_geometry)
+
+            if punched_solid_geometry.equals(film_solid_geometry):
+                self.app.inform.emit('[WARNING_NOTCL] %s' %
+                                     _("No Excellon holes overlap the selected film object."))
+                return
+
+            if punched_solid_geometry.is_empty:
+                self.app.inform.emit('[WARNING_NOTCL] %s' %
+                                     _("The Excellon holes remove all geometry from the selected film object."))
+                return
 
             def init_func(new_obj, app_obj):
                 new_obj.solid_geometry = deepcopy(punched_solid_geometry)
 
             outname = name + "_punched"
-            self.app.app_obj.new_object('gerber', outname, init_func)
-
-            self.generate_positive_normal_film(outname, boxname, factor=factor, ftype=ftype)
+            punched_obj = self.app.app_obj.new_object('gerber', outname, init_func)
+            if punched_obj != 'fail':
+                self.generate_positive_normal_film(punched_obj.options['name'], boxname, factor=factor, ftype=ftype)
         else:
             log.debug("ToolFilm.Film.generate_positive_punched_film() with Pad center source started ...")
 
@@ -794,7 +809,7 @@ class Film(AppTool):
                 child.set('opacity', str(transparency_level))
                 child.set('stroke', str(color))
 
-            exported_svg = ET.tostring(root)
+            exported_svg = ET.tostring(root, encoding='unicode')
 
             # This contain the measure units
             uom = obj.units.lower()
@@ -1205,12 +1220,14 @@ class FilmUI:
         self.source_label = FCLabel('%s:' % _("Source"))
         self.source_label.setToolTip(
             _("The punch hole source can be:\n"
-              "- Excellon -> an Excellon holes center will serve as reference.\n"
+              "- Excellon -> use the selected Excellon object.\n"
+              "- All Excellon objects -> use every Excellon object in the project.\n"
               "- Pad Center -> will try to use the pads center as reference.")
         )
         self.source_punch = RadioSet([{'label': _('Excellon'), 'value': 'exc'},
+                                      {'label': _('All Excellon objects'), 'value': 'all_exc'},
                                       {'label': _('Pad center'), 'value': 'pad'}],
-                                     stretch=False)
+                                     orientation='vertical', stretch=False)
         punch_grid.addWidget(self.source_label, 0, 0)
         punch_grid.addWidget(self.source_punch, 0, 1)
 
@@ -1437,21 +1454,16 @@ class FilmUI:
             self.png_dpi_spinner.hide()
 
     def on_punch_source(self, val):
-        if val == 'pad' and self.punch_cb.get_value():
-            self.punch_size_label.show()
-            self.punch_size_spinner.show()
-            self.exc_label.hide()
-            self.exc_combo.hide()
-        else:
-            self.punch_size_label.hide()
-            self.punch_size_spinner.hide()
-            self.exc_label.show()
-            self.exc_combo.show()
-
         if val == 'pad' and self.tf_type_obj_combo.get_value() == 'geo':
             self.source_punch.set_value('exc')
+            val = 'exc'
             self.app.inform.emit('[WARNING_NOTCL] %s' % _("Using the Pad center does not work on Geometry objects. "
                                                           "Only a Gerber object has pads."))
+
+        self.punch_size_label.setVisible(val == 'pad')
+        self.punch_size_spinner.setVisible(val == 'pad')
+        self.exc_label.setVisible(val == 'exc')
+        self.exc_combo.setVisible(val == 'exc')
 
     def confirmation_message(self, accepted, minval, maxval):
         if accepted is False:
