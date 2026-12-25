@@ -229,7 +229,7 @@ class CNCJobObject(FlatCAMObj, CNCjob):
         # from predecessors.
         self.ser_attrs += [
             'options', 'kind', 'origin_kind', 'cnc_tools', 'exc_cnc_tools', 'multitool', 'append_snippet',
-            'prepend_snippet', 'gc_header'
+            'prepend_snippet', 'gc_header', 'gc_start', 'pp_excellon_name'
         ]
 
     def build_ui(self):

@@ -45,6 +45,7 @@ else:
 
 
 class ToolDrilling(AppTool, Excellon):
+    batch_finished = QtCore.pyqtSignal(bool, str)
 
     def __init__(self, app):
         self.app = app
@@ -253,6 +254,8 @@ class ToolDrilling(AppTool, Excellon):
 
         self.t_ui.apply_param_to_all.clicked.connect(self.on_apply_param_to_all_clicked)
         self.t_ui.generate_cnc_button.clicked.connect(self.on_cnc_button_click)
+        self.t_ui.batch_button.clicked.connect(self.on_batch_click)
+        self.batch_finished.connect(self.show_batch_result)
         self.t_ui.tools_table.drag_drop_sig.connect(self.rebuild_ui)
 
         # Exclusion areas signals
@@ -394,12 +397,9 @@ class ToolDrilling(AppTool, Excellon):
         self.t_ui.tools_table.setMinimumHeight(self.t_ui.tools_table.getHeight())
         self.t_ui.tools_table.setMaximumHeight(self.t_ui.tools_table.getHeight())
 
-        # make sure to update the UI on init
-        try:
-            self.excellon_tools = self.excellon_obj.tools
-        except AttributeError:
-            # no object loaded
-            pass
+        # Use the file displayed by the combo, including on first open and reset.
+        self.excellon_obj = loaded_obj
+        self.excellon_tools = loaded_obj.tools if loaded_obj is not None else {}
         self.build_tool_ui()
 
         # ########################################
@@ -734,12 +734,10 @@ class ToolDrilling(AppTool, Excellon):
             self.app.collection.set_active(self.obj_name)
             self.t_ui.exc_param_frame.setDisabled(False)
 
-            if self.app.defaults["excellon_autoload_db"]:
-                self.excellon_tools = self.excellon_obj.tools
-                self.on_tool_db_load()
-            else:
-                # self.on_tool_db_load() already build once the tool UI, no need to do it twice
-                self.excellon_tools = self.excellon_obj.tools
+            # Database lookup is optional. Never leave the previous file's rows
+            # on screen if the database is empty, unreadable or ambiguous.
+            self.excellon_tools = self.excellon_obj.tools
+            if not self.app.defaults["excellon_autoload_db"] or not self.on_tool_db_load(automatic=True):
                 self.build_tool_ui()
 
         sel_rows = set()
@@ -882,7 +880,7 @@ class ToolDrilling(AppTool, Excellon):
         except (TypeError, ValueError):
             pass
 
-    def on_tool_db_load(self):
+    def on_tool_db_load(self, checked=False, *, automatic=False):
 
         filename = self.app.tools_database_path()
 
@@ -904,10 +902,11 @@ class ToolDrilling(AppTool, Excellon):
             return
 
         if not self.tools_db_dict:
-            self.app.inform.emit('[ERROR_NOTCL] %s' % _("Tools DB empty."))
-            return
+            if not automatic:
+                self.app.inform.emit('[ERROR_NOTCL] %s' % _("Tools DB empty."))
+            return False
 
-        self.replace_tools()
+        return self.replace_tools()
 
     def replace_tools(self):
         log.debug("ToolDrilling.replace_tools()")
@@ -959,6 +958,7 @@ class ToolDrilling(AppTool, Excellon):
 
             self.excellon_tools = new_tools_dict
             self.build_tool_ui()
+            return True
 
     def on_toggle_all_rows(self):
         """
@@ -1571,6 +1571,42 @@ class ToolDrilling(AppTool, Excellon):
                         return True
         return False
 
+    def on_batch_click(self):
+        try:
+            from appTools.DrillBatch import export_batch
+            obj = self.app.collection.get_by_name(self.t_ui.object_combo.currentText())
+            if obj is None or obj is not self.excellon_obj or not self.excellon_tools:
+                raise ValueError('Selecione o Excellon na ferramenta Furação.')
+            tools = [(uid, float(tool['tooldia'])) for uid, tool in self.excellon_tools.items()]
+            export_batch(self, obj, tools)
+        except Exception as error:
+            log.exception('Failed to open drill export')
+            self.show_batch_result(False, str(error))
+
+    @QtCore.pyqtSlot(bool, str)
+    def show_batch_result(self, success, text):
+        self.t_ui.batch_button.setEnabled(True)
+        show = QtWidgets.QMessageBox.information if success else QtWidgets.QMessageBox.warning
+        show(self, 'Furação por diâmetro', text)
+        if success:
+            # Let Qt restore the modal dialog's previous focus before switching tabs.
+            QtCore.QTimer.singleShot(0, self.focus_drill_jobs)
+
+    def focus_drill_jobs(self):
+        ui = self.app.ui
+        if ui.splitter.sizes()[0] == 0:
+            ui.splitter.setSizes([1, 1])
+        ui.notebook.setCurrentWidget(ui.project_tab)
+        collection = self.app.collection
+        view = collection.view
+        group = collection.group_items['cncjob']
+        if group.child_count():
+            index = collection.index(group.row(), 0, QtCore.QModelIndex())
+            view.setExpanded(index, True)
+            last = collection.index(group.child_count() - 1, 0, index)
+            view.scrollTo(last, QtWidgets.QAbstractItemView.EnsureVisible)
+        view.setFocus(QtCore.Qt.OtherFocusReason)
+
     def on_cnc_button_click(self):
         obj_name = self.t_ui.object_combo.currentText()
         toolchange = self.t_ui.toolchange_cb.get_value()
@@ -2103,11 +2139,15 @@ class DrillingUI:
         )
 
         grid0.addWidget(self.search_load_db_btn, 5, 0, 1, 2)
+        self.batch_button = QtWidgets.QPushButton('Exportar .nc por diâmetro…')
+        self.batch_button.setIcon(QtGui.QIcon(self.app.resource_location + '/project_save32.png'))
+        self.batch_button.setStyleSheet("QPushButton {font-weight: bold; padding: 5px;}")
+        self.batch_button.setToolTip('Marque as brocas e grave arquivos separados diretamente na pasta escolhida.')
 
         separator_line = QtWidgets.QFrame()
         separator_line.setFrameShape(QtWidgets.QFrame.HLine)
         separator_line.setFrameShadow(QtWidgets.QFrame.Sunken)
-        grid0.addWidget(separator_line, 6, 0, 1, 2)
+        grid0.addWidget(separator_line, 7, 0, 1, 2)
 
         # ###########################################################
         # ############# Create CNC Job ##############################
@@ -2626,7 +2666,7 @@ class DrillingUI:
         self.grid4.setColumnStretch(1, 1)
         self.tools_box.addLayout(self.grid4)
 
-        self.generate_cnc_button = QtWidgets.QPushButton(_('Generate CNCJob object'))
+        self.generate_cnc_button = QtWidgets.QPushButton(_('Gerar CNCJob único'))
         self.generate_cnc_button.setIcon(QtGui.QIcon(self.app.resource_location + '/cnc16.png'))
         self.generate_cnc_button.setToolTip(
             _("Generate the CNC Job.\n"
@@ -2641,6 +2681,7 @@ class DrillingUI:
                                     font-weight: bold;
                                 }
                                 """)
+        self.grid4.addWidget(self.batch_button, 2, 0, 1, 3)
         self.grid4.addWidget(self.generate_cnc_button, 3, 0, 1, 3)
 
         self.tools_box.addStretch()

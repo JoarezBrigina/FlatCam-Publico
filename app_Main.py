@@ -165,7 +165,7 @@ class App(QtCore.QObject):
     # ################################### Version and VERSION DATE ##################################################
     # ###############################################################################################################
     # version = "Unstable Version"
-    version = 8.9941
+    version = 9.0
     version_date = "2020/11/7"
     beta = True
 
@@ -1524,6 +1524,9 @@ class App(QtCore.QObject):
         self.ui.popmenu_edit.triggered.connect(self.object2editor)
         self.ui.popmenu_save.triggered.connect(lambda: self.editor2object())
         self.ui.popmenu_move.triggered.connect(self.obj_move)
+        self.move_single_menu = QtWidgets.QMenu(_("Mover somente"), self.ui.popMenu)
+        self.ui.popMenu.insertMenu(self.ui.popmenu_properties, self.move_single_menu)
+        self.ui.popMenu.aboutToShow.connect(self.populate_move_single_menu)
 
         self.ui.popmenu_properties.triggered.connect(self.obj_properties)
 
@@ -7129,6 +7132,27 @@ class App(QtCore.QObject):
         elif type(obj) == DocumentObject:
             self.f_handlers.on_file_savedocument()
 
+    def populate_move_single_menu(self):
+        menu = self.move_single_menu
+        menu.clear()
+        menu.menuAction().setVisible(self.call_source == 'app')
+        if self.call_source != 'app':
+            return
+        for obj in self.collection.get_list():
+            if obj.kind not in ('gerber', 'excellon', 'geometry') or not obj.options['plot'] or not obj.visible:
+                continue
+            name = obj.options['name'].replace('&', '&&')
+            action = menu.addAction('%s  -  %s' % (obj.kind.capitalize(), name))
+            action.triggered.connect(lambda checked=False, target=obj: self.move_single_object(target))
+        menu.setEnabled(bool(menu.actions()) and not self.tool_tab_locked and not self.command_active)
+
+    def move_single_object(self, target):
+        if target not in self.collection.get_list() or not target.options['plot'] or not target.visible:
+            return
+        self.collection.set_all_inactive()
+        self.collection.set_active(target.options['name'])
+        self.move_tool.run(toggle=False, target=target)
+
     def obj_move(self):
         """
         Callback for the Move menu entry in various Context Menu's.
@@ -9030,6 +9054,8 @@ class MenuFileHandlers(QtCore.QObject):
         """
 
         self.defaults.report_usage("on_file_new")
+        if self.app.move_tool is not None:
+            self.app.move_tool.reset_history()
 
         # Remove everything from memory
         self.app.log.debug("on_file_new()")

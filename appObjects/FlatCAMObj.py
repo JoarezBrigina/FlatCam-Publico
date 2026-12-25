@@ -264,6 +264,10 @@ class FlatCAMObj(QtCore.QObject):
         self.read_form()
         vector_val = self.ui.offsetvector_entry.get_value()
 
+        if self.kind in ('gerber', 'excellon', 'geometry'):
+            self.app.move_tool.translate_objects([self], vector_val)
+            return
+
         def worker_task():
             with self.app.proc_container.new(_("Offsetting...")):
                 self.offset(vector_val)

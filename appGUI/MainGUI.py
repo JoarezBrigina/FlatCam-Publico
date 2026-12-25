@@ -44,6 +44,57 @@ if '_' not in builtins.__dict__:
     _ = gettext.gettext
 
 
+# FlatCAM 9.0 Beta: accent colors for the main toolbar, light and dark themes.
+_TOOLBAR_COLORS = {
+    'folder32.png':          ('#B35B04', '#FFBF59'),
+    'project_save32.png':    ('#08794E', '#58DDA3'),
+    'drill32.png':           ('#6941B8', '#C9A4FF'),
+    'edit_file32.png':       ('#B35B04', '#FFBF59'),
+    'close_edit_file32.png': ('#08794E', '#58DDA3'),
+    'copy_file32.png':       ('#1561B5', '#80BEFF'),
+    'trash32.png':           ('#BF3146', '#FF8494'),
+    'zoom_in32.png':         ('#1561B5', '#80BEFF'),
+    'zoom_out32.png':        ('#1561B5', '#80BEFF'),
+    'zoom_fit32.png':        ('#1561B5', '#80BEFF'),
+}
+
+
+def _toolbar_icon(resources, filename):
+    path = os.path.join(resources, filename)
+    pixmap = QtGui.QPixmap(path)
+    if pixmap.isNull() or not pixmap.hasAlphaChannel():
+        return QtGui.QIcon(path)
+    dark = os.path.basename(os.path.normpath(resources)) == 'dark_resources'
+    painter = QtGui.QPainter(pixmap)
+    painter.setCompositionMode(QtGui.QPainter.CompositionMode_SourceIn)
+    painter.fillRect(pixmap.rect(), QtGui.QColor(_TOOLBAR_COLORS[filename][dark]))
+    painter.end()
+    return QtGui.QIcon(pixmap)
+
+
+def _history_icon(resources, redo):
+    dark = os.path.basename(os.path.normpath(resources)) == 'dark_resources'
+    color = ('#52DFAF' if dark else '#08794E') if redo else ('#80BEFF' if dark else '#1561B5')
+    pixmap = QtGui.QPixmap(64, 64)
+    pixmap.fill(QtCore.Qt.transparent)
+    painter = QtGui.QPainter(pixmap)
+    painter.setRenderHint(QtGui.QPainter.Antialiasing)
+    painter.setWindow(0, 0, 32, 32)
+    if redo:
+        painter.translate(32, 0)
+        painter.scale(-1, 1)
+    path = QtGui.QPainterPath(QtCore.QPointF(12, 3))
+    path.lineTo(2, 12)
+    path.lineTo(12, 21)
+    path.lineTo(12, 15)
+    path.cubicTo(21, 15, 25, 17, 28, 27)
+    path.cubicTo(30, 14, 24, 9, 12, 9)
+    path.closeSubpath()
+    painter.fillPath(path, QtGui.QColor(color))
+    painter.end()
+    return QtGui.QIcon(pixmap)
+
+
 class MainGUI(QtWidgets.QMainWindow):
     # Emitted when persistent window geometry needs to be retained
     geom_update = QtCore.pyqtSignal(int, int, int, int, int, name='geomUpdate')
@@ -336,6 +387,16 @@ class MainGUI(QtWidgets.QMainWindow):
         # ########################## Edit # ######################################
         # ########################################################################
         self.menuedit = self.menu.addMenu(_('Edit'))
+        self.undo_move_action = self.menuedit.addAction(_history_icon(self.app.resource_location, False),
+                                                        _("Desfazer movimento") + '\tCtrl+Z')
+        self.redo_move_action = self.menuedit.addAction(_history_icon(self.app.resource_location, True),
+                                                        _("Refazer movimento") + '\tCtrl+Y')
+        self.undo_move_action.setToolTip(_("Desfazer movimento") + ' (Ctrl+Z)')
+        self.redo_move_action.setToolTip(_("Refazer movimento") + ' (Ctrl+Y)')
+        self.undo_move_action.setEnabled(False)
+        self.redo_move_action.setEnabled(False)
+        self.undo_move_action.triggered.connect(lambda: self.app.move_tool.undo_move())
+        self.redo_move_action.triggered.connect(lambda: self.app.move_tool.redo_move())
         # Separator
         self.menuedit.addSeparator()
         self.menueditedit = self.menuedit.addAction(
@@ -968,27 +1029,30 @@ class MainGUI(QtWidgets.QMainWindow):
         self.file_open_gerber_btn = self.toolbarfile.addAction(
             QtGui.QIcon(self.app.resource_location + '/flatcam_icon32.png'), _("Open Gerber"))
         self.file_open_excellon_btn = self.toolbarfile.addAction(
-            QtGui.QIcon(self.app.resource_location + '/drill32.png'), _("Open Excellon"))
+            _toolbar_icon(self.app.resource_location, 'drill32.png'), _("Open Excellon"))
         self.toolbarfile.addSeparator()
         self.file_open_btn = self.toolbarfile.addAction(
-            QtGui.QIcon(self.app.resource_location + '/folder32.png'), _("Open Project"))
+            _toolbar_icon(self.app.resource_location, 'folder32.png'), _("Open Project"))
         self.file_save_btn = self.toolbarfile.addAction(
-            QtGui.QIcon(self.app.resource_location + '/project_save32.png'), _("Save project"))
+            _toolbar_icon(self.app.resource_location, 'project_save32.png'), _("Save project"))
 
         # ########################################################################
         # ########################## Edit Toolbar# ###############################
         # ########################################################################
+        self.toolbaredit.addAction(self.undo_move_action)
+        self.toolbaredit.addAction(self.redo_move_action)
+        self.toolbaredit.addSeparator()
         self.editgeo_btn = self.toolbaredit.addAction(
-            QtGui.QIcon(self.app.resource_location + '/edit_file32.png'), _("Editor"))
+            _toolbar_icon(self.app.resource_location, 'edit_file32.png'), _("Editor"))
         self.update_obj_btn = self.toolbaredit.addAction(
-            QtGui.QIcon(self.app.resource_location + '/close_edit_file32.png'), _("Save Object and close the Editor")
+            _toolbar_icon(self.app.resource_location, 'close_edit_file32.png'), _("Save Object and close the Editor")
         )
 
         self.toolbaredit.addSeparator()
         self.copy_btn = self.toolbaredit.addAction(
-            QtGui.QIcon(self.app.resource_location + '/copy_file32.png'), _("Copy"))
+            _toolbar_icon(self.app.resource_location, 'copy_file32.png'), _("Copy"))
         self.delete_btn = self.toolbaredit.addAction(
-            QtGui.QIcon(self.app.resource_location + '/trash32.png'), _("Delete"))
+            _toolbar_icon(self.app.resource_location, 'trash32.png'), _("Delete"))
         self.toolbaredit.addSeparator()
         self.distance_btn = self.toolbaredit.addAction(
             QtGui.QIcon(self.app.resource_location + '/distance32.png'), _("Distance Tool"))
@@ -1012,11 +1076,11 @@ class MainGUI(QtWidgets.QMainWindow):
         self.clear_plot_btn = self.toolbarview.addAction(
             QtGui.QIcon(self.app.resource_location + '/clear_plot32.png'), _("Clear Plot"))
         self.zoom_in_btn = self.toolbarview.addAction(
-            QtGui.QIcon(self.app.resource_location + '/zoom_in32.png'), _("Zoom In"))
+            _toolbar_icon(self.app.resource_location, 'zoom_in32.png'), _("Zoom In"))
         self.zoom_out_btn = self.toolbarview.addAction(
-            QtGui.QIcon(self.app.resource_location + '/zoom_out32.png'), _("Zoom Out"))
+            _toolbar_icon(self.app.resource_location, 'zoom_out32.png'), _("Zoom Out"))
         self.zoom_fit_btn = self.toolbarview.addAction(
-            QtGui.QIcon(self.app.resource_location + '/zoom_fit32.png'), _("Zoom Fit"))
+            _toolbar_icon(self.app.resource_location, 'zoom_fit32.png'), _("Zoom Fit"))
 
         # self.toolbarview.setVisible(False)
 
@@ -2139,28 +2203,31 @@ class MainGUI(QtWidgets.QMainWindow):
         self.file_open_gerber_btn = self.toolbarfile.addAction(
             QtGui.QIcon(self.app.resource_location + '/flatcam_icon32.png'), _("Open Gerber"))
         self.file_open_excellon_btn = self.toolbarfile.addAction(
-            QtGui.QIcon(self.app.resource_location + '/drill32.png'), _("Open Excellon"))
+            _toolbar_icon(self.app.resource_location, 'drill32.png'), _("Open Excellon"))
         self.toolbarfile.addSeparator()
         self.file_open_btn = self.toolbarfile.addAction(
-            QtGui.QIcon(self.app.resource_location + '/folder32.png'), _("Open Project"))
+            _toolbar_icon(self.app.resource_location, 'folder32.png'), _("Open Project"))
         self.file_save_btn = self.toolbarfile.addAction(
-            QtGui.QIcon(self.app.resource_location + '/project_save32.png'), _("Save Project"))
+            _toolbar_icon(self.app.resource_location, 'project_save32.png'), _("Save Project"))
 
         # ########################################################################
         # ######################### Edit Toolbar #################################
         # ########################################################################
+        self.toolbaredit.addAction(self.undo_move_action)
+        self.toolbaredit.addAction(self.redo_move_action)
+        self.toolbaredit.addSeparator()
         self.editgeo_btn = self.toolbaredit.addAction(
-            QtGui.QIcon(self.app.resource_location + '/edit32.png'), _("Editor"))
+            _toolbar_icon(self.app.resource_location, 'edit_file32.png'), _("Editor"))
         self.update_obj_btn = self.toolbaredit.addAction(
-            QtGui.QIcon(self.app.resource_location + '/close_edit_file32.png'),
+            _toolbar_icon(self.app.resource_location, 'close_edit_file32.png'),
             _("Save Object and close the Editor")
         )
 
         self.toolbaredit.addSeparator()
         self.copy_btn = self.toolbaredit.addAction(
-            QtGui.QIcon(self.app.resource_location + '/copy_file32.png'), _("Copy"))
+            _toolbar_icon(self.app.resource_location, 'copy_file32.png'), _("Copy"))
         self.delete_btn = self.toolbaredit.addAction(
-            QtGui.QIcon(self.app.resource_location + '/trash32.png'), _("Delete"))
+            _toolbar_icon(self.app.resource_location, 'trash32.png'), _("Delete"))
         self.toolbaredit.addSeparator()
         self.distance_btn = self.toolbaredit.addAction(
             QtGui.QIcon(self.app.resource_location + '/distance32.png'), _("Distance Tool"))
@@ -2183,11 +2250,11 @@ class MainGUI(QtWidgets.QMainWindow):
         self.clear_plot_btn = self.toolbarview.addAction(
             QtGui.QIcon(self.app.resource_location + '/clear_plot32.png'), _("Clear Plot"))
         self.zoom_in_btn = self.toolbarview.addAction(
-            QtGui.QIcon(self.app.resource_location + '/zoom_in32.png'), _("Zoom In"))
+            _toolbar_icon(self.app.resource_location, 'zoom_in32.png'), _("Zoom In"))
         self.zoom_out_btn = self.toolbarview.addAction(
-            QtGui.QIcon(self.app.resource_location + '/zoom_out32.png'), _("Zoom Out"))
+            _toolbar_icon(self.app.resource_location, 'zoom_out32.png'), _("Zoom Out"))
         self.zoom_fit_btn = self.toolbarview.addAction(
-            QtGui.QIcon(self.app.resource_location + '/zoom_fit32.png'), _("Zoom Fit"))
+            _toolbar_icon(self.app.resource_location, 'zoom_fit32.png'), _("Zoom Fit"))
 
         # ########################################################################
         # ########################## Shell Toolbar# ##############################
@@ -2454,6 +2521,13 @@ class MainGUI(QtWidgets.QMainWindow):
                     return
             # CTRL
             elif modifiers == QtCore.Qt.ControlModifier:
+                if key == QtCore.Qt.Key_Z or key == 'Z':
+                    self.app.move_tool.undo_move()
+                    return
+                if key == QtCore.Qt.Key_Y or key == 'Y':
+                    self.app.move_tool.redo_move()
+                    return
+
                 # Select All
                 if key == QtCore.Qt.Key_A:
                     self.app.on_selectall()
