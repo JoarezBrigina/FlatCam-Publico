@@ -2160,6 +2160,11 @@ class App(QtCore.QObject):
 
         :return: None
         """
+        # First-run layout setup and startup can both connect the same actions.
+        # populate_toolbars() creates fresh actions when the layout changes.
+        if getattr(self, '_connected_gerber_action', None) is self.ui.file_open_gerber_btn:
+            return
+
         self.log.debug(" -> Connecting Toolbar Signals")
         # Toolbar
 
@@ -2202,6 +2207,8 @@ class App(QtCore.QObject):
             self.connect_tools_signals_to_toolbar()
         except Exception as err:
             self.log.debug("App.connect_toolbar_signals() tools signals -> %s" % str(err))
+
+        self._connected_gerber_action = self.ui.file_open_gerber_btn
 
     def on_layout(self, index=None, lay=None):
         """
