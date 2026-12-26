@@ -1527,6 +1527,9 @@ class App(QtCore.QObject):
         self.move_single_menu = QtWidgets.QMenu(_("Mover somente"), self.ui.popMenu)
         self.ui.popMenu.insertMenu(self.ui.popmenu_properties, self.move_single_menu)
         self.ui.popMenu.aboutToShow.connect(self.populate_move_single_menu)
+        self.mirror_menu = QtWidgets.QMenu(_("Espelhar Gerber"), self.ui.popMenu)
+        self.ui.popMenu.insertMenu(self.ui.popmenu_properties, self.mirror_menu)
+        self.ui.popMenu.aboutToShow.connect(self.populate_mirror_menu)
 
         self.ui.popmenu_properties.triggered.connect(self.obj_properties)
 
@@ -4728,8 +4731,7 @@ class App(QtCore.QObject):
                 msgbox.setIcon(QtWidgets.QMessageBox.Question)
 
                 # msgbox.setText("<B>%s</B>" % _("Change project units ..."))
-                msgbox.setText(_("Are you sure you want to permanently delete\n"
-                                 "the selected objects?"))
+                msgbox.setText(_("Excluir do projeto os objetos selecionados?"))
                 bt_ok = msgbox.addButton(_('Ok'), QtWidgets.QMessageBox.AcceptRole)
                 msgbox.addButton(_('Cancel'), QtWidgets.QMessageBox.RejectRole)
 
@@ -4744,7 +4746,15 @@ class App(QtCore.QObject):
                 if self.collection.get_active():
                     self.log.debug("App.on_delete()")
 
-                    for obj_active in self.collection.get_selected():
+                    selected = self.collection.get_selected()
+                    if not force_deletion and (self.move_tool.busy or self.move_tool._move_canvas is not None):
+                        self.inform.emit(_("Conclua ou cancele o movimento antes de excluir."))
+                        return
+                    deletion = None
+                    if not force_deletion and all(obj.kind == 'gerber' for obj in selected):
+                        deletion = self.move_tool.capture_gerbers(selected)
+
+                    for obj_active in selected:
                         # if the deleted object is GerberObject then make sure to delete the possible mark shapes
                         if obj_active.kind == 'gerber':
                             obj_active.mark_shapes_storage.clear()
@@ -4764,6 +4774,12 @@ class App(QtCore.QObject):
 
                     while self.collection.get_selected():
                         self.delete_first_selected()
+
+                    if not force_deletion:
+                        self.move_tool.redo_history.clear()
+                        if deletion:
+                            self.move_tool.history.append(deletion)
+                        self.move_tool.history_changed.emit()
 
                     # make sure that the selection shape is deleted, too
                     self.delete_selection_shape()
@@ -7145,6 +7161,23 @@ class App(QtCore.QObject):
             action = menu.addAction('%s  -  %s' % (obj.kind.capitalize(), name))
             action.triggered.connect(lambda checked=False, target=obj: self.move_single_object(target))
         menu.setEnabled(bool(menu.actions()) and not self.tool_tab_locked and not self.command_active)
+
+    def populate_mirror_menu(self):
+        menu = self.mirror_menu
+        menu.clear()
+        menu.menuAction().setVisible(self.call_source == 'app')
+        if self.call_source != 'app':
+            return
+        for obj in self.collection.get_list():
+            if obj.kind != 'gerber' or not obj.options['plot'] or not obj.visible:
+                continue
+            name = obj.options['name'].replace('&', '&&')
+            for axis, label in [('X', _('Inverter X  ↔  pelo centro')), ('Y', _('Inverter Y  ↕  pelo centro'))]:
+                action = menu.addAction('%s  -  %s' % (label, name))
+                action.triggered.connect(lambda checked=False, target=obj, coord=axis:
+                                         self.move_tool.mirror_gerber(target, coord))
+        menu.setEnabled(bool(menu.actions()) and not self.tool_tab_locked and
+                        not self.command_active and not self.move_tool.busy)
 
     def move_single_object(self, target):
         if target not in self.collection.get_list() or not target.options['plot'] or not target.visible:

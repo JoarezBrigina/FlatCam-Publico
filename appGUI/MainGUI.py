@@ -396,11 +396,11 @@ class MainGUI(QtWidgets.QMainWindow):
         # ########################################################################
         self.menuedit = self.menu.addMenu(_('Edit'))
         self.undo_move_action = self.menuedit.addAction(_history_icon(self.app.resource_location, False),
-                                                        _("Desfazer movimento") + '\tCtrl+Z')
+                                                        _("Desfazer") + '\tCtrl+Z')
         self.redo_move_action = self.menuedit.addAction(_history_icon(self.app.resource_location, True),
-                                                        _("Refazer movimento") + '\tCtrl+Y')
-        self.undo_move_action.setToolTip(_("Desfazer movimento") + ' (Ctrl+Z)')
-        self.redo_move_action.setToolTip(_("Refazer movimento") + ' (Ctrl+Y)')
+                                                        _("Refazer") + '\tCtrl+Y')
+        self.undo_move_action.setToolTip(_("Desfazer") + ' (Ctrl+Z)')
+        self.redo_move_action.setToolTip(_("Refazer") + ' (Ctrl+Y)')
         self.undo_move_action.setEnabled(False)
         self.redo_move_action.setEnabled(False)
         self.undo_move_action.triggered.connect(lambda: self.app.move_tool.undo_move())

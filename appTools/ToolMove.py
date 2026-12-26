@@ -227,6 +227,70 @@ class ToolMove(AppTool):
         self._preview_at(dx, dy)
         return True
 
+    @staticmethod
+    def capture_gerbers(objects):
+        # The normal delete path disposes of the UI and options. Keep project
+        # data only, without the option callbacks or a reference to the widget.
+        saved = []
+        for obj in objects:
+            state = obj.to_dict()
+            state['options'] = dict(obj.options)
+            saved.append((ref(obj), state))
+        return {'gerbers': saved}
+
+    def _replay_delete(self, stack, redo):
+        collection = self.app.collection
+        entries = stack[-1]['gerbers']
+        if redo:
+            targets = [link() for link, state in entries]
+            if any(obj is None or obj not in collection.get_list() for obj in targets):
+                self.app.inform.emit(_("[WARNING_NOTCL] Gerber indisponível para refazer a exclusão."))
+                return
+            deletion = self.capture_gerbers(targets)
+            collection.set_all_inactive()
+            for obj in targets:
+                collection.set_active(obj.options['name'])
+            if set(map(id, collection.get_selected())) != set(map(id, targets)):
+                self.app.inform.emit(_("[WARNING_NOTCL] Seleção alterada. Exclusão cancelada."))
+                return
+            self.app.on_delete(force_deletion=True)
+            stack.pop()
+            self.history.append(deletion)
+        else:
+            restored = []
+            for old, state in entries:
+                name = state['options']['name']
+
+                def initialize(obj, app, data=state):
+                    obj.from_dict(data)
+
+                obj = self.app.app_obj.new_object('gerber', name, initialize, plot=False, autoselected=False)
+                if obj is None or obj == 'fail':
+                    self.app.inform.emit('[ERROR_NOTCL] Falha ao restaurar ' + name)
+                    break
+                obj.fill_color = state['fill_color']
+                obj.outline_color = state['outline_color']
+                # Preserve earlier movement and mirror history across recreation.
+                for entry in self.history:
+                    if isinstance(entry, dict):
+                        continue
+                    records = entry[0]
+                    for i, (link, bounds) in enumerate(records):
+                        if link is old:
+                            records[i] = (ref(obj), bounds)
+                restored.append((ref(obj), None))
+                if obj.options['plot']:
+                    self.replot_signal.emit([obj])
+            if not restored:
+                return
+            if len(restored) == len(entries):
+                stack.pop()
+            else:
+                del entries[:len(restored)]
+            self.redo_history.append({'gerbers': restored})
+            self.app.inform.emit('[success] Gerbers restaurados: %d' % len(restored))
+        self.history_changed.emit()
+
     def undo_move(self):
         self._replay_move(redo=False)
 
@@ -241,9 +305,12 @@ class ToolMove(AppTool):
             return
         stack = self.redo_history if redo else self.history
         if not stack:
-            self.app.inform.emit(_("Nenhum movimento para refazer.") if redo else _("Nenhum movimento para desfazer."))
+            self.app.inform.emit(_("Nada para refazer.") if redo else _("Nada para desfazer."))
             return
-        records, vector = stack[-1]
+        if isinstance(stack[-1], dict):
+            self._replay_delete(stack, redo)
+            return
+        records, vector, axis = stack[-1]
         current = self.app.collection.get_list()
         objects = []
         for weak_obj, bounds in records:
@@ -254,9 +321,21 @@ class ToolMove(AppTool):
                 self.app.inform.emit(_("[WARNING_NOTCL] Objeto alterado ou removido. Histórico de movimentos limpo."))
                 return
             objects.append(obj)
-        self.translate_objects(objects, vector if redo else (-vector[0], -vector[1]), redo=redo, undo=not redo)
+        # A reflection is its own inverse and must reuse its original center.
+        value = vector if redo or axis else (-vector[0], -vector[1])
+        self.translate_objects(objects, value, redo=redo, undo=not redo, mirror_axis=axis)
 
-    def translate_objects(self, objects, vector, undo=False, redo=False):
+    def mirror_gerber(self, target, coordinate):
+        if (self.app.call_source != 'app' or self.app.command_active or self.app.tool_tab_locked
+                or target not in self.app.collection.get_list() or target.kind != 'gerber'
+                or not target.options['plot'] or not target.visible):
+            return
+        xmin, ymin, xmax, ymax = target.bounds()
+        center = ((xmin + xmax) / 2, (ymin + ymax) / 2)
+        # Transform's Flip X changes X by reflecting across the vertical axis.
+        self.translate_objects([target], center, mirror_axis={'X': 'Y', 'Y': 'X'}[coordinate])
+
+    def translate_objects(self, objects, vector, undo=False, redo=False, mirror_axis=None):
         if self.busy:
             self.app.inform.emit(_("Aguarde o movimento terminar."))
             return
@@ -267,7 +346,7 @@ class ToolMove(AppTool):
         except (ValueError, TypeError):
             self.app.inform.emit(_("[ERROR_NOTCL] Deslocamento inválido."))
             return
-        if not objects or (dx == 0 and dy == 0):
+        if not objects or (not mirror_axis and dx == 0 and dy == 0):
             return
         for obj in objects:
             if obj.kind == 'gerber' and getattr(obj, 'ui', None):
@@ -276,14 +355,23 @@ class ToolMove(AppTool):
         self.history_changed.emit()
         history, future = self.history, self.redo_history
 
+        def apply_transform(obj, reverse=False):
+            if not mirror_axis:
+                return obj.offset((-dx, -dy) if reverse else (dx, dy))
+            result = obj.mirror(mirror_axis, (dx, dy))
+            if result != 'fail':
+                key = 'mirror_x' if mirror_axis == 'Y' else 'mirror_y'
+                obj.options[key] = not obj.options.get(key, False)
+            return result
+
         def worker():
             moved = []
             records = []
             try:
-                with self.app.proc_container.new(_("Moving ...")):
+                with self.app.proc_container.new(_("Espelhando Gerber…") if mirror_axis else _("Moving ...")):
                     for obj in objects:
                         source = getattr(obj, 'source_file', None)
-                        if obj.offset((dx, dy)) == 'fail':
+                        if apply_transform(obj) == 'fail':
                             raise RuntimeError("offset failed")
                         moved.append((obj, source))
                         bounds = tuple(obj.bounds())
@@ -296,21 +384,22 @@ class ToolMove(AppTool):
                             obj.source_file = data
                     if undo:
                         history.pop()
-                        future.append((records, (-dx, -dy)))
+                        future.append((records, (dx, dy) if mirror_axis else (-dx, -dy), mirror_axis))
                     else:
                         if redo:
                             future.pop()
                         else:
                             future.clear()
-                        history.append((records, (dx, dy)))
+                        history.append((records, (dx, dy), mirror_axis))
                 self.app.inform.emit(_("[success] Movimento desfeito.") if undo else
                                      _("[success] Movimento refeito.") if redo else
+                                     _("[success] Gerber espelhado.") if mirror_axis else
                                      _("[success] Movimento concluído."))
             except Exception:
                 log.exception("Movement failed")
                 for obj, source in reversed(moved):
                     try:
-                        if obj.offset((-dx, -dy)) == 'fail':
+                        if apply_transform(obj, reverse=True) == 'fail':
                             raise RuntimeError("rollback failed")
                         obj.source_file = source
                     except Exception:
