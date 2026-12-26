@@ -123,6 +123,8 @@ def diameter(value):
 def output_name(name, nominal, actual, units):
     stem = re.sub(r'(?i)\.(drl|exc|xln|txt)$', '', Path(name).name)
     stem = re.sub(r'[<>:"/\\|?*]', '_', stem)
+    if nominal is None:
+        return stem + '_broca_' + diameter(actual) + units.lower() + '.nc'
     suffix = diameter(nominal) + units.lower()
     if not math.isclose(nominal, actual, abs_tol=1e-9):
         suffix += '_broca_' + diameter(actual) + units.lower()
@@ -196,7 +198,7 @@ def choose_tools(parent, tools, selected, units, pp):
     dialog = W.QDialog(parent)
     dialog.setWindowTitle('Furação por diâmetro')
     layout = W.QVBoxLayout(dialog)
-    layout.addWidget(W.QLabel('Um arquivo .nc por diâmetro Excellon. Mesma origem XY, sem M6.'))
+    layout.addWidget(W.QLabel('Um arquivo .nc por broca real. Mesma origem XY, sem M6.'))
     layout.addWidget(W.QLabel('Unidade: %s    •    Pós-processador: %s' % (units, pp)))
     table = W.QTableWidget(len(tools), 5, dialog)
     table.setHorizontalHeaderLabels(['Gerar', 'Excellon', 'Furos', 'Rasgos', 'Broca real'])
@@ -221,20 +223,30 @@ def choose_tools(parent, tools, selected, units, pp):
         table.setCellWidget(row, 4, bit)
         rows.append((uid, check, bit))
     layout.addWidget(table)
-    note = W.QLabel('A broca real não altera o Excellon. Diâmetros originais diferentes ficam em arquivos separados. '
+    note = W.QLabel('Informe a mesma broca real para reunir os furos no mesmo arquivo. '
+                    'O Excellon original é preservado. '
                     'Rasgos só entram se a conversão em furos estiver ativada.')
     note.setWordWrap(True)
     layout.addWidget(note)
     buttons = W.QDialogButtonBox(W.QDialogButtonBox.Ok | W.QDialogButtonBox.Cancel)
     buttons.button(W.QDialogButtonBox.Ok).setText('Escolher pasta…')
     buttons.button(W.QDialogButtonBox.Cancel).setText('Cancelar')
+
+    def selected_bits():
+        # Repeated spin-box steps can leave a binary rounding error (e.g. 0.9999999999999998).
+        # Use the displayed diameter for both the file count and the export.
+        return {uid: round(bit.value(), bit.decimals()) for uid, check, bit in rows
+                if check.checkState() == QtCore.Qt.Checked}
+
     def update_count():
-        count = sum(check.checkState() == QtCore.Qt.Checked for _, check, _ in rows)
+        count = len(set(selected_bits().values()))
         save = buttons.button(W.QDialogButtonBox.Ok)
         save.setEnabled(count > 0)
         save.setText('Salvar %d arquivo(s) .nc…' % count)
 
     table.itemChanged.connect(update_count)
+    for _, _, bit in rows:
+        bit.valueChanged.connect(update_count)
     update_count()
     buttons.accepted.connect(dialog.accept)
     buttons.rejected.connect(dialog.reject)
@@ -242,7 +254,46 @@ def choose_tools(parent, tools, selected, units, pp):
     dialog.resize(590, min(620, 210 + 32 * len(rows)))
     if dialog.exec_() != W.QDialog.Accepted:
         return {}
-    return {uid: bit.value() for uid, check, bit in rows if check.checkState() == QtCore.Qt.Checked}
+    return selected_bits()
+
+
+def build_plans(parent, name, bits, points, units):
+    """Collect selected drill locations by physical bit, preserving the source tools."""
+    groups = {}
+    for uid, actual in bits.items():
+        original = parent.excellon_tools[uid]
+        if not points.get(uid):
+            raise ValueError('T%s sem furos. Desmarque a ferramenta ou converta os rasgos.' % uid)
+        for area in parent.app.exc_areas.exclusion_areas_storage:
+            if any(pt.buffer(actual / 2).intersects(area['shape']) for pt in points[uid]):
+                raise ValueError('T%s intercepta uma área de exclusão.' % uid)
+
+        data = deepcopy(original['data'])
+        data['tools_drill_toolchange'] = False
+        data.setdefault('tools_drill_offset', 0.0)
+        if actual not in groups:
+            item = dict(tooldia=actual, drills=[], slots=[], data=data)
+            groups[actual] = uid, item, []
+        first_uid, item, diameters = groups[actual]
+        # A single drilling program uses one set of machining parameters.
+        for key in ('cutz', 'offset', 'travelz', 'feedrate_z', 'feedrate_rapid', 'spindlespeed',
+                    'spindledir', 'multidepth', 'depthperpass', 'dwell', 'dwelltime', 'f_retract',
+                    'f_plunge', 'startz', 'endz', 'endxy'):
+            field = 'tools_drill_' + key
+            if data.get(field) != item['data'].get(field):
+                raise ValueError('T%s e T%s usam a mesma broca, mas têm configurações diferentes (%s). '
+                                 'Iguale os parâmetros de furação antes de exportar.' % (first_uid, uid, key))
+        item['drills'].extend(points[uid])
+        diameters.append(float(original['tooldia']))
+
+    plans = {}
+    for actual, (uid, item, diameters) in groups.items():
+        nominal = diameters[0] if len(diameters) == 1 else None
+        filename = output_name(name, nominal, actual, units)
+        if filename in plans:
+            filename = filename[:-3] + '_T%s.nc' % uid
+        plans[filename] = uid, item, ', '.join(diameter(value) for value in diameters)
+    return plans
 
 
 def export_batch(parent, obj, sorted_tools):
@@ -262,22 +313,7 @@ def export_batch(parent, obj, sorted_tools):
                 if parent.t_ui.drill_overlap_entry.get_value() >= 100:
                     raise ValueError('Sobreposição de rasgos deve ser inferior a 100%.')
         points = parent.create_drill_points(list(bits), list(bits.items()))
-        plans = {}
-        for uid, actual in bits.items():
-            original = parent.excellon_tools[uid]
-            nominal = float(original['tooldia'])
-            if not points.get(uid):
-                raise ValueError('T%s sem furos. Desmarque a ferramenta ou converta os rasgos.' % uid)
-            for area in app.exc_areas.exclusion_areas_storage:
-                if any(pt.buffer(actual / 2).intersects(area['shape']) for pt in points[uid]):
-                    raise ValueError('T%s intercepta uma área de exclusão.' % uid)
-            name = output_name(obj.options['name'], nominal, actual, units)
-            if name in plans:
-                name = name[:-3] + '_T%s.nc' % uid
-            item = dict(tooldia=actual, drills=list(points[uid]), slots=[], data=deepcopy(original['data']))
-            item['data']['tools_drill_toolchange'] = False
-            item['data'].setdefault('tools_drill_offset', 0.0)
-            plans[name] = uid, item, nominal
+        plans = build_plans(parent, obj.options['name'], bits, points, units)
         folder = W.QFileDialog.getExistingDirectory(parent, 'Salvar arquivos de furação', app.get_last_save_folder() or '')
         if not folder:
             return

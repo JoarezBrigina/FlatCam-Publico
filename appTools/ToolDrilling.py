@@ -298,21 +298,12 @@ class ToolDrilling(AppTool, Excellon):
             self.t_ui.pp_excellon_name_cb.setItemData(
                 it, self.t_ui.pp_excellon_name_cb.itemText(it), QtCore.Qt.ToolTipRole)
 
-        # update the changes in UI depending on the selected preprocessor in Preferences
-        # after this moment all the changes in the Posprocessor combo will be handled by the activated signal of the
-        # self.t_ui.pp_excellon_name_cb combobox
-        self.on_pp_changed()
-
         app_mode = self.app.defaults["global_app_level"]
         # Show/Hide Advanced Options
         if app_mode == 'b':
             self.t_ui.level.setText('<span style="color:green;"><b>%s</b></span>' % _('Basic'))
-            self.t_ui.estartz_label.hide()
-            self.t_ui.estartz_entry.hide()
         else:
             self.t_ui.level.setText('<span style="color:red;"><b>%s</b></span>' % _('Advanced'))
-            self.t_ui.estartz_label.show()
-            self.t_ui.estartz_entry.show()
 
         self.t_ui.tools_frame.show()
 
@@ -339,22 +330,11 @@ class ToolDrilling(AppTool, Excellon):
             "zeros":                        self.app.defaults["excellon_zeros"],
 
             "tools_drill_tool_order":       self.app.defaults["tools_drill_tool_order"],
-            "tools_drill_cutz":             self.app.defaults["tools_drill_cutz"],
-            "tools_drill_multidepth":       self.app.defaults["tools_drill_multidepth"],
-            "tools_drill_depthperpass":     self.app.defaults["tools_drill_depthperpass"],
-
-            "tools_drill_travelz":          self.app.defaults["tools_drill_travelz"],
-            "tools_drill_endz":             self.app.defaults["tools_drill_endz"],
-            "tools_drill_endxy":            self.app.defaults["tools_drill_endxy"],
-            "tools_drill_feedrate_z":       self.app.defaults["tools_drill_feedrate_z"],
-
-            "tools_drill_spindlespeed":     self.app.defaults["tools_drill_spindlespeed"],
             "tools_drill_dwell":            self.app.defaults["tools_drill_dwell"],
             "tools_drill_dwelltime":        self.app.defaults["tools_drill_dwelltime"],
 
             "tools_drill_toolchange":       self.app.defaults["tools_drill_toolchange"],
             "tools_drill_toolchangez":      self.app.defaults["tools_drill_toolchangez"],
-            "tools_drill_ppname_e":         self.app.defaults["tools_drill_ppname_e"],
 
             # Drill Slots
             "tools_drill_drill_slots":      self.app.defaults["tools_drill_drill_slots"],
@@ -364,7 +344,6 @@ class ToolDrilling(AppTool, Excellon):
             # Advanced Options
             "tools_drill_offset":           self.app.defaults["tools_drill_offset"],
             "tools_drill_toolchangexy":     self.app.defaults["tools_drill_toolchangexy"],
-            "tools_drill_startz":           self.app.defaults["tools_drill_startz"],
             "tools_drill_feedrate_rapid":   self.app.defaults["tools_drill_feedrate_rapid"],
             "tools_drill_z_pdepth":         self.app.defaults["tools_drill_z_pdepth"],
             "tools_drill_feedrate_probe":   self.app.defaults["tools_drill_feedrate_probe"],
@@ -407,21 +386,13 @@ class ToolDrilling(AppTool, Excellon):
         # ####### Fill in the parameters #########
         # ########################################
         # ########################################
-        self.t_ui.cutz_entry.set_value(self.app.defaults["tools_drill_cutz"])
-        self.t_ui.mpass_cb.set_value(self.app.defaults["tools_drill_multidepth"])
-        self.t_ui.maxdepth_entry.set_value(self.app.defaults["tools_drill_depthperpass"])
-        self.t_ui.travelz_entry.set_value(self.app.defaults["tools_drill_travelz"])
-        self.t_ui.feedrate_z_entry.set_value(self.app.defaults["tools_drill_feedrate_z"])
         self.t_ui.feedrate_rapid_entry.set_value(self.app.defaults["tools_drill_feedrate_rapid"])
-        self.t_ui.spindlespeed_entry.set_value(self.app.defaults["tools_drill_spindlespeed"])
         self.t_ui.dwell_cb.set_value(self.app.defaults["tools_drill_dwell"])
         self.t_ui.dwelltime_entry.set_value(self.app.defaults["tools_drill_dwelltime"])
         self.t_ui.offset_entry.set_value(self.app.defaults["tools_drill_offset"])
         self.t_ui.toolchange_cb.set_value(self.app.defaults["tools_drill_toolchange"])
         self.t_ui.toolchangez_entry.set_value(self.app.defaults["tools_drill_toolchangez"])
-        self.t_ui.estartz_entry.set_value(self.app.defaults["tools_drill_startz"])
-        self.t_ui.endz_entry.set_value(self.app.defaults["tools_drill_endz"])
-        self.t_ui.endxy_entry.set_value(self.app.defaults["tools_drill_endxy"])
+        self.apply_job_settings()
         self.t_ui.pdepth_entry.set_value(self.app.defaults["tools_drill_z_pdepth"])
         self.t_ui.feedrate_probe_entry.set_value(self.app.defaults["tools_drill_feedrate_probe"])
 
@@ -451,6 +422,38 @@ class ToolDrilling(AppTool, Excellon):
             pass
         self.t_ui.object_combo.currentTextChanged.connect(self.on_object_changed)
 
+    def apply_job_settings(self):
+        """Keep the visible job settings and the data used by each drill in sync."""
+        defaults = self.app.defaults
+        pp = defaults['geometry_ppname_g']
+        use_geometry_pp = self.t_ui.pp_excellon_name_cb.findText(pp) >= 0 and 'laser' not in pp.lower()
+        if not use_geometry_pp:
+            pp = defaults['tools_drill_ppname_e']
+
+        settings = {
+            'tools_drill_ppname_e': pp,
+            'tools_drill_cutz': defaults['geometry_cutz'],
+            'tools_drill_multidepth': defaults['geometry_multidepth'],
+            'tools_drill_depthperpass': defaults['geometry_depthperpass'],
+            'tools_drill_travelz': defaults['geometry_travelz'],
+            'tools_drill_startz': defaults['geometry_startz'],
+            'tools_drill_endz': defaults['geometry_endz'],
+            'tools_drill_endxy': defaults['geometry_endxy'],
+            'tools_drill_feedrate_z': defaults['geometry_feedrate_z'],
+            'tools_drill_spindlespeed': defaults['geometry_spindlespeed' if use_geometry_pp else 'tools_drill_spindlespeed'],
+        }
+        for field, value in settings.items():
+            widget = self.general_form_fields.get(field) or self.tool_form_fields[field]
+            blocked = widget.blockSignals(True)
+            widget.set_value('' if value is None else value)
+            widget.blockSignals(blocked)
+        # The checkbox signal is blocked while loading, so refresh its dependent field explicitly.
+        self.t_ui.mis_mpass_geo.on_cb_change()
+        self.on_pp_changed()
+        self.default_data.update(deepcopy(settings))
+        for tool in self.excellon_tools.values():
+            tool['data'].update(deepcopy(settings))
+
     def rebuild_ui(self):
         # read the table tools uid
         current_uid_list = []
@@ -477,29 +480,12 @@ class ToolDrilling(AppTool, Excellon):
         log.debug("ToolDrilling.build_tool_ui()")
         self.ui_disconnect()
 
-        # order the tools by tool diameter if it's the case
-        sorted_tools = []
-        for k, v in self.excellon_tools.items():
-            sorted_tools.append(self.dec_format(float(v['tooldia'])))
-
+        # Sort the tools themselves: distinct Excellon IDs can share a diameter.
+        sorted_tools = list(self.excellon_tools.values())
         order = self.t_ui.order_radio.get_value()
-        if order == 'fwd':
-            sorted_tools.sort(reverse=False)
-        elif order == 'rev':
-            sorted_tools.sort(reverse=True)
-        else:
-            pass
-
-        # remake the excellon_tools dict in the order above
-        new_id = 1
-        new_tools = {}
-        for tooldia in sorted_tools:
-            for old_tool in self.excellon_tools:
-                if self.dec_format(float(self.excellon_tools[old_tool]['tooldia'])) == tooldia:
-                    new_tools[new_id] = deepcopy(self.excellon_tools[old_tool])
-                    new_id += 1
-
-        self.excellon_tools = new_tools
+        if order in ('fwd', 'rev'):
+            sorted_tools.sort(key=lambda tool: self.dec_format(float(tool['tooldia'])), reverse=order == 'rev')
+        self.excellon_tools = {uid: deepcopy(tool) for uid, tool in enumerate(sorted_tools, start=1)}
 
         if self.excellon_obj and self.excellon_tools:
             self.t_ui.exc_param_frame.setDisabled(False)
@@ -739,6 +725,7 @@ class ToolDrilling(AppTool, Excellon):
             self.excellon_tools = self.excellon_obj.tools
             if not self.app.defaults["excellon_autoload_db"] or not self.on_tool_db_load(automatic=True):
                 self.build_tool_ui()
+            self.apply_job_settings()
 
         sel_rows = set()
         table_items = self.t_ui.tools_table.selectedItems()

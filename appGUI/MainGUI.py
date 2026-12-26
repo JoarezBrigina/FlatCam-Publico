@@ -62,14 +62,22 @@ _TOOLBAR_COLORS = {
 def _toolbar_icon(resources, filename):
     path = os.path.join(resources, filename)
     pixmap = QtGui.QPixmap(path)
-    if pixmap.isNull() or not pixmap.hasAlphaChannel():
+    if pixmap.isNull():
         return QtGui.QIcon(path)
     dark = os.path.basename(os.path.normpath(resources)) == 'dark_resources'
-    painter = QtGui.QPainter(pixmap)
-    painter.setCompositionMode(QtGui.QPainter.CompositionMode_SourceIn)
-    painter.fillRect(pixmap.rect(), QtGui.QColor(_TOOLBAR_COLORS[filename][dark]))
+    colors = _TOOLBAR_COLORS.get(filename, _TOOLBAR_COLORS['copy_file32.png'])
+    tinted = QtGui.QImage(pixmap.size(), QtGui.QImage.Format_ARGB32_Premultiplied)
+    tinted.fill(QtGui.QColor(colors[dark]))
+    painter = QtGui.QPainter(tinted)
+    if filename not in _TOOLBAR_COLORS:
+        # Preserve lighter details in monochrome icons such as the grid and QR code.
+        painter.setCompositionMode(QtGui.QPainter.CompositionMode_Multiply if dark
+                                   else QtGui.QPainter.CompositionMode_Screen)
+        painter.drawPixmap(0, 0, pixmap)
+    painter.setCompositionMode(QtGui.QPainter.CompositionMode_DestinationIn)
+    painter.drawPixmap(0, 0, pixmap)
     painter.end()
-    return QtGui.QIcon(pixmap)
+    return QtGui.QIcon(QtGui.QPixmap.fromImage(tinted))
 
 
 def _history_icon(resources, redo):
@@ -1027,7 +1035,7 @@ class MainGUI(QtWidgets.QMainWindow):
         # ########################## File Toolbar# ###############################
         # ########################################################################
         self.file_open_gerber_btn = self.toolbarfile.addAction(
-            QtGui.QIcon(self.app.resource_location + '/flatcam_icon32.png'), _("Open Gerber"))
+            _toolbar_icon(self.app.resource_location, 'flatcam_icon32.png'), _("Open Gerber"))
         self.file_open_excellon_btn = self.toolbarfile.addAction(
             _toolbar_icon(self.app.resource_location, 'drill32.png'), _("Open Excellon"))
         self.toolbarfile.addSeparator()
@@ -1055,26 +1063,26 @@ class MainGUI(QtWidgets.QMainWindow):
             _toolbar_icon(self.app.resource_location, 'trash32.png'), _("Delete"))
         self.toolbaredit.addSeparator()
         self.distance_btn = self.toolbaredit.addAction(
-            QtGui.QIcon(self.app.resource_location + '/distance32.png'), _("Distance Tool"))
+            _toolbar_icon(self.app.resource_location, 'distance32.png'), _("Distance Tool"))
         self.distance_min_btn = self.toolbaredit.addAction(
-            QtGui.QIcon(self.app.resource_location + '/distance_min32.png'), _("Distance Min Tool"))
+            _toolbar_icon(self.app.resource_location, 'distance_min32.png'), _("Distance Min Tool"))
         self.origin_btn = self.toolbaredit.addAction(
-            QtGui.QIcon(self.app.resource_location + '/origin32.png'), _('Set Origin'))
+            _toolbar_icon(self.app.resource_location, 'origin32.png'), _('Set Origin'))
         self.move2origin_btn = self.toolbaredit.addAction(
-            QtGui.QIcon(self.app.resource_location + '/origin2_32.png'), _('Move to Origin'))
+            _toolbar_icon(self.app.resource_location, 'origin2_32.png'), _('Move to Origin'))
 
         self.jmp_btn = self.toolbaredit.addAction(
-            QtGui.QIcon(self.app.resource_location + '/jump_to16.png'), _('Jump to Location'))
+            _toolbar_icon(self.app.resource_location, 'jump_to16.png'), _('Jump to Location'))
         self.locate_btn = self.toolbaredit.addAction(
-            QtGui.QIcon(self.app.resource_location + '/locate32.png'), _('Locate in Object'))
+            _toolbar_icon(self.app.resource_location, 'locate32.png'), _('Locate in Object'))
 
         # ########################################################################
         # ########################## View Toolbar# ###############################
         # ########################################################################
         self.replot_btn = self.toolbarview.addAction(
-            QtGui.QIcon(self.app.resource_location + '/replot32.png'), _("Replot"))
+            _toolbar_icon(self.app.resource_location, 'replot32.png'), _("Replot"))
         self.clear_plot_btn = self.toolbarview.addAction(
-            QtGui.QIcon(self.app.resource_location + '/clear_plot32.png'), _("Clear Plot"))
+            _toolbar_icon(self.app.resource_location, 'clear_plot32.png'), _("Clear Plot"))
         self.zoom_in_btn = self.toolbarview.addAction(
             _toolbar_icon(self.app.resource_location, 'zoom_in32.png'), _("Zoom In"))
         self.zoom_out_btn = self.toolbarview.addAction(
@@ -1088,193 +1096,193 @@ class MainGUI(QtWidgets.QMainWindow):
         # ########################## Shell Toolbar# ##############################
         # ########################################################################
         self.shell_btn = self.toolbarshell.addAction(
-            QtGui.QIcon(self.app.resource_location + '/shell32.png'), _("Command Line"))
+            _toolbar_icon(self.app.resource_location, 'shell32.png'), _("Command Line"))
         self.new_script_btn = self.toolbarshell.addAction(
-            QtGui.QIcon(self.app.resource_location + '/script_new24.png'), '%s ...' % _('New Script'))
+            _toolbar_icon(self.app.resource_location, 'script_new24.png'), '%s ...' % _('New Script'))
         self.open_script_btn = self.toolbarshell.addAction(
-            QtGui.QIcon(self.app.resource_location + '/open_script32.png'), '%s ...' % _('Open Script'))
+            _toolbar_icon(self.app.resource_location, 'open_script32.png'), '%s ...' % _('Open Script'))
         self.run_script_btn = self.toolbarshell.addAction(
-            QtGui.QIcon(self.app.resource_location + '/script16.png'), '%s ...' % _('Run Script'))
+            _toolbar_icon(self.app.resource_location, 'script16.png'), '%s ...' % _('Run Script'))
 
         # ########################################################################
         # ########################## Tools Toolbar# ##############################
         # ########################################################################
         self.dblsided_btn = self.toolbartools.addAction(
-            QtGui.QIcon(self.app.resource_location + '/doubleside32.png'), _("2-Sided Tool"))
+            _toolbar_icon(self.app.resource_location, 'doubleside32.png'), _("2-Sided Tool"))
         self.align_btn = self.toolbartools.addAction(
-            QtGui.QIcon(self.app.resource_location + '/align32.png'), _("Align Objects Tool"))
+            _toolbar_icon(self.app.resource_location, 'align32.png'), _("Align Objects Tool"))
         self.extract_btn = self.toolbartools.addAction(
-            QtGui.QIcon(self.app.resource_location + '/extract_drill32.png'), _("Extract Drills Tool"))
+            _toolbar_icon(self.app.resource_location, 'extract_drill32.png'), _("Extract Drills Tool"))
 
         self.cutout_btn = self.toolbartools.addAction(
-            QtGui.QIcon(self.app.resource_location + '/cut16_bis.png'), _("Cutout Tool"))
+            _toolbar_icon(self.app.resource_location, 'cut16_bis.png'), _("Cutout Tool"))
         self.ncc_btn = self.toolbartools.addAction(
-            QtGui.QIcon(self.app.resource_location + '/ncc16.png'), _("NCC Tool"))
+            _toolbar_icon(self.app.resource_location, 'ncc16.png'), _("NCC Tool"))
         self.paint_btn = self.toolbartools.addAction(
-            QtGui.QIcon(self.app.resource_location + '/paint20_1.png'), _("Paint Tool"))
+            _toolbar_icon(self.app.resource_location, 'paint20_1.png'), _("Paint Tool"))
         self.isolation_btn = self.toolbartools.addAction(
-            QtGui.QIcon(self.app.resource_location + '/iso_16.png'), _("Isolation Tool"))
+            _toolbar_icon(self.app.resource_location, 'iso_16.png'), _("Isolation Tool"))
         self.drill_btn = self.toolbartools.addAction(
-            QtGui.QIcon(self.app.resource_location + '/drilling_tool32.png'), _("Drilling Tool"))
+            _toolbar_icon(self.app.resource_location, 'drilling_tool32.png'), _("Drilling Tool"))
         self.toolbartools.addSeparator()
 
         self.panelize_btn = self.toolbartools.addAction(
-            QtGui.QIcon(self.app.resource_location + '/panelize32.png'), _("Panel Tool"))
+            _toolbar_icon(self.app.resource_location, 'panelize32.png'), _("Panel Tool"))
         self.film_btn = self.toolbartools.addAction(
-            QtGui.QIcon(self.app.resource_location + '/film16.png'), _("Film Tool"))
+            _toolbar_icon(self.app.resource_location, 'film16.png'), _("Film Tool"))
         self.solder_btn = self.toolbartools.addAction(
-            QtGui.QIcon(self.app.resource_location + '/solderpastebis32.png'), _("SolderPaste Tool"))
+            _toolbar_icon(self.app.resource_location, 'solderpastebis32.png'), _("SolderPaste Tool"))
         self.sub_btn = self.toolbartools.addAction(
-            QtGui.QIcon(self.app.resource_location + '/sub32.png'), _("Subtract Tool"))
+            _toolbar_icon(self.app.resource_location, 'sub32.png'), _("Subtract Tool"))
         self.rules_btn = self.toolbartools.addAction(
-            QtGui.QIcon(self.app.resource_location + '/rules32.png'), _("Rules Tool"))
+            _toolbar_icon(self.app.resource_location, 'rules32.png'), _("Rules Tool"))
         self.optimal_btn = self.toolbartools.addAction(
-            QtGui.QIcon(self.app.resource_location + '/open_excellon32.png'), _("Optimal Tool"))
+            _toolbar_icon(self.app.resource_location, 'open_excellon32.png'), _("Optimal Tool"))
 
         self.toolbartools.addSeparator()
 
         self.calculators_btn = self.toolbartools.addAction(
-            QtGui.QIcon(self.app.resource_location + '/calculator24.png'), _("Calculators Tool"))
+            _toolbar_icon(self.app.resource_location, 'calculator24.png'), _("Calculators Tool"))
         self.transform_btn = self.toolbartools.addAction(
-            QtGui.QIcon(self.app.resource_location + '/transform.png'), _("Transform Tool"))
+            _toolbar_icon(self.app.resource_location, 'transform.png'), _("Transform Tool"))
         self.qrcode_btn = self.toolbartools.addAction(
-            QtGui.QIcon(self.app.resource_location + '/qrcode32.png'), _("QRCode Tool"))
+            _toolbar_icon(self.app.resource_location, 'qrcode32.png'), _("QRCode Tool"))
         self.copperfill_btn = self.toolbartools.addAction(
-            QtGui.QIcon(self.app.resource_location + '/copperfill32.png'), _("Copper Thieving Tool"))
+            _toolbar_icon(self.app.resource_location, 'copperfill32.png'), _("Copper Thieving Tool"))
 
         self.fiducials_btn = self.toolbartools.addAction(
-            QtGui.QIcon(self.app.resource_location + '/fiducials_32.png'), _("Fiducials Tool"))
+            _toolbar_icon(self.app.resource_location, 'fiducials_32.png'), _("Fiducials Tool"))
         self.cal_btn = self.toolbartools.addAction(
-            QtGui.QIcon(self.app.resource_location + '/calibrate_32.png'), _("Calibration Tool"))
+            _toolbar_icon(self.app.resource_location, 'calibrate_32.png'), _("Calibration Tool"))
         self.punch_btn = self.toolbartools.addAction(
-            QtGui.QIcon(self.app.resource_location + '/punch32.png'), _("Punch Gerber Tool"))
+            _toolbar_icon(self.app.resource_location, 'punch32.png'), _("Punch Gerber Tool"))
         self.invert_btn = self.toolbartools.addAction(
-            QtGui.QIcon(self.app.resource_location + '/invert32.png'), _("Invert Gerber Tool"))
+            _toolbar_icon(self.app.resource_location, 'invert32.png'), _("Invert Gerber Tool"))
         self.corners_tool_btn = self.toolbartools.addAction(
-            QtGui.QIcon(self.app.resource_location + '/corners_32.png'), _("Corner Markers Tool"))
+            _toolbar_icon(self.app.resource_location, 'corners_32.png'), _("Corner Markers Tool"))
         self.etch_btn = self.toolbartools.addAction(
-            QtGui.QIcon(self.app.resource_location + '/etch_32.png'), _("Etch Compensation Tool"))
+            _toolbar_icon(self.app.resource_location, 'etch_32.png'), _("Etch Compensation Tool"))
 
         # ########################################################################
         # ########################## Excellon Editor Toolbar# ####################
         # ########################################################################
         self.select_drill_btn = self.exc_edit_toolbar.addAction(
-            QtGui.QIcon(self.app.resource_location + '/pointer32.png'), _("Select"))
+            _toolbar_icon(self.app.resource_location, 'pointer32.png'), _("Select"))
         self.add_drill_btn = self.exc_edit_toolbar.addAction(
-            QtGui.QIcon(self.app.resource_location + '/plus16.png'), _('Add Drill'))
+            _toolbar_icon(self.app.resource_location, 'plus16.png'), _('Add Drill'))
         self.add_drill_array_btn = self.exc_edit_toolbar.addAction(
-            QtGui.QIcon(self.app.resource_location + '/addarray16.png'), _('Add Drill Array'))
+            _toolbar_icon(self.app.resource_location, 'addarray16.png'), _('Add Drill Array'))
         self.add_slot_btn = self.exc_edit_toolbar.addAction(
-            QtGui.QIcon(self.app.resource_location + '/slot26.png'), _('Add Slot'))
+            _toolbar_icon(self.app.resource_location, 'slot26.png'), _('Add Slot'))
         self.add_slot_array_btn = self.exc_edit_toolbar.addAction(
-            QtGui.QIcon(self.app.resource_location + '/slot_array26.png'), _('Add Slot Array'))
+            _toolbar_icon(self.app.resource_location, 'slot_array26.png'), _('Add Slot Array'))
         self.resize_drill_btn = self.exc_edit_toolbar.addAction(
-            QtGui.QIcon(self.app.resource_location + '/resize16.png'), _('Resize Drill'))
+            _toolbar_icon(self.app.resource_location, 'resize16.png'), _('Resize Drill'))
         self.exc_edit_toolbar.addSeparator()
 
         self.copy_drill_btn = self.exc_edit_toolbar.addAction(
-            QtGui.QIcon(self.app.resource_location + '/copy32.png'), _('Copy Drill'))
+            _toolbar_icon(self.app.resource_location, 'copy32.png'), _('Copy Drill'))
         self.delete_drill_btn = self.exc_edit_toolbar.addAction(
-            QtGui.QIcon(self.app.resource_location + '/trash32.png'), _("Delete Drill"))
+            _toolbar_icon(self.app.resource_location, 'trash32.png'), _("Delete Drill"))
 
         self.exc_edit_toolbar.addSeparator()
         self.move_drill_btn = self.exc_edit_toolbar.addAction(
-            QtGui.QIcon(self.app.resource_location + '/move32.png'), _("Move Drill"))
+            _toolbar_icon(self.app.resource_location, 'move32.png'), _("Move Drill"))
 
         # ########################################################################
         # ########################## Geometry Editor Toolbar# ####################
         # ########################################################################
         self.geo_select_btn = self.geo_edit_toolbar.addAction(
-            QtGui.QIcon(self.app.resource_location + '/pointer32.png'), _("Select"))
+            _toolbar_icon(self.app.resource_location, 'pointer32.png'), _("Select"))
         self.geo_add_circle_btn = self.geo_edit_toolbar.addAction(
-            QtGui.QIcon(self.app.resource_location + '/circle32.png'), _('Add Circle'))
+            _toolbar_icon(self.app.resource_location, 'circle32.png'), _('Add Circle'))
         self.geo_add_arc_btn = self.geo_edit_toolbar.addAction(
-            QtGui.QIcon(self.app.resource_location + '/arc32.png'), _('Add Arc'))
+            _toolbar_icon(self.app.resource_location, 'arc32.png'), _('Add Arc'))
         self.geo_add_rectangle_btn = self.geo_edit_toolbar.addAction(
-            QtGui.QIcon(self.app.resource_location + '/rectangle32.png'), _('Add Rectangle'))
+            _toolbar_icon(self.app.resource_location, 'rectangle32.png'), _('Add Rectangle'))
 
         self.geo_edit_toolbar.addSeparator()
         self.geo_add_path_btn = self.geo_edit_toolbar.addAction(
-            QtGui.QIcon(self.app.resource_location + '/path32.png'), _('Add Path'))
+            _toolbar_icon(self.app.resource_location, 'path32.png'), _('Add Path'))
         self.geo_add_polygon_btn = self.geo_edit_toolbar.addAction(
-            QtGui.QIcon(self.app.resource_location + '/polygon32.png'), _('Add Polygon'))
+            _toolbar_icon(self.app.resource_location, 'polygon32.png'), _('Add Polygon'))
         self.geo_edit_toolbar.addSeparator()
         self.geo_add_text_btn = self.geo_edit_toolbar.addAction(
-            QtGui.QIcon(self.app.resource_location + '/text32.png'), _('Add Text'))
+            _toolbar_icon(self.app.resource_location, 'text32.png'), _('Add Text'))
         self.geo_add_buffer_btn = self.geo_edit_toolbar.addAction(
-            QtGui.QIcon(self.app.resource_location + '/buffer16-2.png'), _('Add Buffer'))
+            _toolbar_icon(self.app.resource_location, 'buffer16-2.png'), _('Add Buffer'))
         self.geo_add_paint_btn = self.geo_edit_toolbar.addAction(
-            QtGui.QIcon(self.app.resource_location + '/paint20_1.png'), _('Paint Shape'))
+            _toolbar_icon(self.app.resource_location, 'paint20_1.png'), _('Paint Shape'))
         self.geo_eraser_btn = self.geo_edit_toolbar.addAction(
-            QtGui.QIcon(self.app.resource_location + '/eraser26.png'), _('Eraser'))
+            _toolbar_icon(self.app.resource_location, 'eraser26.png'), _('Eraser'))
 
         self.geo_edit_toolbar.addSeparator()
         self.geo_union_btn = self.geo_edit_toolbar.addAction(
-            QtGui.QIcon(self.app.resource_location + '/union32.png'), _('Polygon Union'))
+            _toolbar_icon(self.app.resource_location, 'union32.png'), _('Polygon Union'))
         self.geo_explode_btn = self.geo_edit_toolbar.addAction(
-            QtGui.QIcon(self.app.resource_location + '/explode32.png'), _('Polygon Explode'))
+            _toolbar_icon(self.app.resource_location, 'explode32.png'), _('Polygon Explode'))
 
         self.geo_intersection_btn = self.geo_edit_toolbar.addAction(
-            QtGui.QIcon(self.app.resource_location + '/intersection32.png'), _('Polygon Intersection'))
+            _toolbar_icon(self.app.resource_location, 'intersection32.png'), _('Polygon Intersection'))
         self.geo_subtract_btn = self.geo_edit_toolbar.addAction(
-            QtGui.QIcon(self.app.resource_location + '/subtract32.png'), _('Polygon Subtraction'))
+            _toolbar_icon(self.app.resource_location, 'subtract32.png'), _('Polygon Subtraction'))
 
         self.geo_edit_toolbar.addSeparator()
         self.geo_cutpath_btn = self.geo_edit_toolbar.addAction(
-            QtGui.QIcon(self.app.resource_location + '/cutpath32.png'), _('Cut Path'))
+            _toolbar_icon(self.app.resource_location, 'cutpath32.png'), _('Cut Path'))
         self.geo_copy_btn = self.geo_edit_toolbar.addAction(
-            QtGui.QIcon(self.app.resource_location + '/copy32.png'), _("Copy Shape(s)"))
+            _toolbar_icon(self.app.resource_location, 'copy32.png'), _("Copy Shape(s)"))
 
         self.geo_delete_btn = self.geo_edit_toolbar.addAction(
-            QtGui.QIcon(self.app.resource_location + '/trash32.png'), _("Delete Shape"))
+            _toolbar_icon(self.app.resource_location, 'trash32.png'), _("Delete Shape"))
         self.geo_transform_btn = self.geo_edit_toolbar.addAction(
-            QtGui.QIcon(self.app.resource_location + '/transform.png'), _("Transformations"))
+            _toolbar_icon(self.app.resource_location, 'transform.png'), _("Transformations"))
         self.geo_edit_toolbar.addSeparator()
         self.geo_move_btn = self.geo_edit_toolbar.addAction(
-            QtGui.QIcon(self.app.resource_location + '/move32.png'), _("Move Objects"))
+            _toolbar_icon(self.app.resource_location, 'move32.png'), _("Move Objects"))
 
         # ########################################################################
         # ########################## Gerber Editor Toolbar# ######################
         # ########################################################################
         self.grb_select_btn = self.grb_edit_toolbar.addAction(
-            QtGui.QIcon(self.app.resource_location + '/pointer32.png'), _("Select"))
+            _toolbar_icon(self.app.resource_location, 'pointer32.png'), _("Select"))
         self.grb_add_pad_btn = self.grb_edit_toolbar.addAction(
-            QtGui.QIcon(self.app.resource_location + '/aperture32.png'), _("Add Pad"))
+            _toolbar_icon(self.app.resource_location, 'aperture32.png'), _("Add Pad"))
         self.add_pad_ar_btn = self.grb_edit_toolbar.addAction(
-            QtGui.QIcon(self.app.resource_location + '/padarray32.png'), _('Add Pad Array'))
+            _toolbar_icon(self.app.resource_location, 'padarray32.png'), _('Add Pad Array'))
         self.grb_add_track_btn = self.grb_edit_toolbar.addAction(
-            QtGui.QIcon(self.app.resource_location + '/track32.png'), _("Add Track"))
+            _toolbar_icon(self.app.resource_location, 'track32.png'), _("Add Track"))
         self.grb_add_region_btn = self.grb_edit_toolbar.addAction(
-            QtGui.QIcon(self.app.resource_location + '/polygon32.png'), _("Add Region"))
+            _toolbar_icon(self.app.resource_location, 'polygon32.png'), _("Add Region"))
         self.grb_convert_poly_btn = self.grb_edit_toolbar.addAction(
-            QtGui.QIcon(self.app.resource_location + '/poligonize32.png'), _("Poligonize"))
+            _toolbar_icon(self.app.resource_location, 'poligonize32.png'), _("Poligonize"))
 
         self.grb_add_semidisc_btn = self.grb_edit_toolbar.addAction(
-            QtGui.QIcon(self.app.resource_location + '/semidisc32.png'), _("SemiDisc"))
+            _toolbar_icon(self.app.resource_location, 'semidisc32.png'), _("SemiDisc"))
         self.grb_add_disc_btn = self.grb_edit_toolbar.addAction(
-            QtGui.QIcon(self.app.resource_location + '/disc32.png'), _("Disc"))
+            _toolbar_icon(self.app.resource_location, 'disc32.png'), _("Disc"))
         self.grb_edit_toolbar.addSeparator()
 
         self.aperture_buffer_btn = self.grb_edit_toolbar.addAction(
-            QtGui.QIcon(self.app.resource_location + '/buffer16-2.png'), _('Buffer'))
+            _toolbar_icon(self.app.resource_location, 'buffer16-2.png'), _('Buffer'))
         self.aperture_scale_btn = self.grb_edit_toolbar.addAction(
-            QtGui.QIcon(self.app.resource_location + '/scale32.png'), _('Scale'))
+            _toolbar_icon(self.app.resource_location, 'scale32.png'), _('Scale'))
         self.aperture_markarea_btn = self.grb_edit_toolbar.addAction(
-            QtGui.QIcon(self.app.resource_location + '/markarea32.png'), _('Mark Area'))
+            _toolbar_icon(self.app.resource_location, 'markarea32.png'), _('Mark Area'))
 
         self.aperture_eraser_btn = self.grb_edit_toolbar.addAction(
-            QtGui.QIcon(self.app.resource_location + '/eraser26.png'), _('Eraser'))
+            _toolbar_icon(self.app.resource_location, 'eraser26.png'), _('Eraser'))
 
         self.grb_edit_toolbar.addSeparator()
         self.aperture_copy_btn = self.grb_edit_toolbar.addAction(
-            QtGui.QIcon(self.app.resource_location + '/copy32.png'), _("Copy"))
+            _toolbar_icon(self.app.resource_location, 'copy32.png'), _("Copy"))
         self.aperture_delete_btn = self.grb_edit_toolbar.addAction(
-            QtGui.QIcon(self.app.resource_location + '/trash32.png'), _("Delete"))
+            _toolbar_icon(self.app.resource_location, 'trash32.png'), _("Delete"))
         self.grb_transform_btn = self.grb_edit_toolbar.addAction(
-            QtGui.QIcon(self.app.resource_location + '/transform.png'), _("Transformations"))
+            _toolbar_icon(self.app.resource_location, 'transform.png'), _("Transformations"))
         self.grb_edit_toolbar.addSeparator()
         self.aperture_move_btn = self.grb_edit_toolbar.addAction(
-            QtGui.QIcon(self.app.resource_location + '/move32.png'), _("Move"))
+            _toolbar_icon(self.app.resource_location, 'move32.png'), _("Move"))
 
         # ########################################################################
         # ########################## GRID Toolbar# ###############################
@@ -1282,7 +1290,7 @@ class MainGUI(QtWidgets.QMainWindow):
 
         # Snap GRID toolbar is always active to facilitate usage of measurements done on GRID
         self.grid_snap_btn = self.grid_toolbar.addAction(
-            QtGui.QIcon(self.app.resource_location + '/grid32.png'), _('Snap to grid'))
+            _toolbar_icon(self.app.resource_location, 'grid32.png'), _('Snap to grid'))
         self.grid_gap_x_entry = FCEntry2()
         self.grid_gap_x_entry.setMaximumWidth(70)
         self.grid_gap_x_entry.setToolTip(_("Grid X snapping distance"))
@@ -1304,7 +1312,7 @@ class MainGUI(QtWidgets.QMainWindow):
         self.ois_grid = OptionalInputSection(self.grid_gap_link_cb, [self.grid_gap_y_entry], logic=False)
 
         self.corner_snap_btn = self.grid_toolbar.addAction(
-            QtGui.QIcon(self.app.resource_location + '/corner32.png'), _('Snap to corner'))
+            _toolbar_icon(self.app.resource_location, 'corner32.png'), _('Snap to corner'))
 
         self.snap_max_dist_entry = FCEntry()
         self.snap_max_dist_entry.setMaximumWidth(70)
@@ -2201,7 +2209,7 @@ class MainGUI(QtWidgets.QMainWindow):
         # ##################### File Toolbar #####################################
         # ########################################################################
         self.file_open_gerber_btn = self.toolbarfile.addAction(
-            QtGui.QIcon(self.app.resource_location + '/flatcam_icon32.png'), _("Open Gerber"))
+            _toolbar_icon(self.app.resource_location, 'flatcam_icon32.png'), _("Open Gerber"))
         self.file_open_excellon_btn = self.toolbarfile.addAction(
             _toolbar_icon(self.app.resource_location, 'drill32.png'), _("Open Excellon"))
         self.toolbarfile.addSeparator()
@@ -2230,25 +2238,25 @@ class MainGUI(QtWidgets.QMainWindow):
             _toolbar_icon(self.app.resource_location, 'trash32.png'), _("Delete"))
         self.toolbaredit.addSeparator()
         self.distance_btn = self.toolbaredit.addAction(
-            QtGui.QIcon(self.app.resource_location + '/distance32.png'), _("Distance Tool"))
+            _toolbar_icon(self.app.resource_location, 'distance32.png'), _("Distance Tool"))
         self.distance_min_btn = self.toolbaredit.addAction(
-            QtGui.QIcon(self.app.resource_location + '/distance_min32.png'), _("Distance Min Tool"))
+            _toolbar_icon(self.app.resource_location, 'distance_min32.png'), _("Distance Min Tool"))
         self.origin_btn = self.toolbaredit.addAction(
-            QtGui.QIcon(self.app.resource_location + '/origin32.png'), _('Set Origin'))
+            _toolbar_icon(self.app.resource_location, 'origin32.png'), _('Set Origin'))
         self.move2origin_btn = self.toolbaredit.addAction(
-            QtGui.QIcon(self.app.resource_location + '/origin2_32.png'), _('Move to Origin'))
+            _toolbar_icon(self.app.resource_location, 'origin2_32.png'), _('Move to Origin'))
         self.jmp_btn = self.toolbaredit.addAction(
-            QtGui.QIcon(self.app.resource_location + '/jump_to16.png'), _('Jump to Location'))
+            _toolbar_icon(self.app.resource_location, 'jump_to16.png'), _('Jump to Location'))
         self.locate_btn = self.toolbaredit.addAction(
-            QtGui.QIcon(self.app.resource_location + '/locate32.png'), _('Locate in Object'))
+            _toolbar_icon(self.app.resource_location, 'locate32.png'), _('Locate in Object'))
 
         # ########################################################################
         # ########################## View Toolbar# ###############################
         # ########################################################################
         self.replot_btn = self.toolbarview.addAction(
-            QtGui.QIcon(self.app.resource_location + '/replot32.png'), _("Replot"))
+            _toolbar_icon(self.app.resource_location, 'replot32.png'), _("Replot"))
         self.clear_plot_btn = self.toolbarview.addAction(
-            QtGui.QIcon(self.app.resource_location + '/clear_plot32.png'), _("Clear Plot"))
+            _toolbar_icon(self.app.resource_location, 'clear_plot32.png'), _("Clear Plot"))
         self.zoom_in_btn = self.toolbarview.addAction(
             _toolbar_icon(self.app.resource_location, 'zoom_in32.png'), _("Zoom In"))
         self.zoom_out_btn = self.toolbarview.addAction(
@@ -2260,192 +2268,192 @@ class MainGUI(QtWidgets.QMainWindow):
         # ########################## Shell Toolbar# ##############################
         # ########################################################################
         self.shell_btn = self.toolbarshell.addAction(
-            QtGui.QIcon(self.app.resource_location + '/shell32.png'), _("Command Line"))
+            _toolbar_icon(self.app.resource_location, 'shell32.png'), _("Command Line"))
         self.new_script_btn = self.toolbarshell.addAction(
-            QtGui.QIcon(self.app.resource_location + '/script_new24.png'), '%s ...' % _('New Script'))
+            _toolbar_icon(self.app.resource_location, 'script_new24.png'), '%s ...' % _('New Script'))
         self.open_script_btn = self.toolbarshell.addAction(
-            QtGui.QIcon(self.app.resource_location + '/open_script32.png'), '%s ...' % _('Open Script'))
+            _toolbar_icon(self.app.resource_location, 'open_script32.png'), '%s ...' % _('Open Script'))
         self.run_script_btn = self.toolbarshell.addAction(
-            QtGui.QIcon(self.app.resource_location + '/script16.png'), '%s ...' % _('Run Script'))
+            _toolbar_icon(self.app.resource_location, 'script16.png'), '%s ...' % _('Run Script'))
 
         # #########################################################################
         # ######################### Tools Toolbar #################################
         # #########################################################################
         self.dblsided_btn = self.toolbartools.addAction(
-            QtGui.QIcon(self.app.resource_location + '/doubleside32.png'), _("2-Sided Tool"))
+            _toolbar_icon(self.app.resource_location, 'doubleside32.png'), _("2-Sided Tool"))
         self.align_btn = self.toolbartools.addAction(
-            QtGui.QIcon(self.app.resource_location + '/align32.png'), _("Align Objects Tool"))
+            _toolbar_icon(self.app.resource_location, 'align32.png'), _("Align Objects Tool"))
         self.extract_btn = self.toolbartools.addAction(
-            QtGui.QIcon(self.app.resource_location + '/extract_drill32.png'), _("Extract Drills Tool"))
+            _toolbar_icon(self.app.resource_location, 'extract_drill32.png'), _("Extract Drills Tool"))
 
         self.cutout_btn = self.toolbartools.addAction(
-            QtGui.QIcon(self.app.resource_location + '/cut16_bis.png'), _("Cutout Tool"))
+            _toolbar_icon(self.app.resource_location, 'cut16_bis.png'), _("Cutout Tool"))
         self.ncc_btn = self.toolbartools.addAction(
-            QtGui.QIcon(self.app.resource_location + '/ncc16.png'), _("NCC Tool"))
+            _toolbar_icon(self.app.resource_location, 'ncc16.png'), _("NCC Tool"))
         self.paint_btn = self.toolbartools.addAction(
-            QtGui.QIcon(self.app.resource_location + '/paint20_1.png'), _("Paint Tool"))
+            _toolbar_icon(self.app.resource_location, 'paint20_1.png'), _("Paint Tool"))
         self.isolation_btn = self.toolbartools.addAction(
-            QtGui.QIcon(self.app.resource_location + '/iso_16.png'), _("Isolation Tool"))
+            _toolbar_icon(self.app.resource_location, 'iso_16.png'), _("Isolation Tool"))
         self.drill_btn = self.toolbartools.addAction(
-            QtGui.QIcon(self.app.resource_location + '/drilling_tool32.png'), _("Drilling Tool"))
+            _toolbar_icon(self.app.resource_location, 'drilling_tool32.png'), _("Drilling Tool"))
         self.toolbartools.addSeparator()
 
         self.panelize_btn = self.toolbartools.addAction(
-            QtGui.QIcon(self.app.resource_location + '/panelize32.png'), _("Panel Tool"))
+            _toolbar_icon(self.app.resource_location, 'panelize32.png'), _("Panel Tool"))
         self.film_btn = self.toolbartools.addAction(
-            QtGui.QIcon(self.app.resource_location + '/film16.png'), _("Film Tool"))
+            _toolbar_icon(self.app.resource_location, 'film16.png'), _("Film Tool"))
         self.solder_btn = self.toolbartools.addAction(
-            QtGui.QIcon(self.app.resource_location + '/solderpastebis32.png'), _("SolderPaste Tool"))
+            _toolbar_icon(self.app.resource_location, 'solderpastebis32.png'), _("SolderPaste Tool"))
         self.sub_btn = self.toolbartools.addAction(
-            QtGui.QIcon(self.app.resource_location + '/sub32.png'), _("Subtract Tool"))
+            _toolbar_icon(self.app.resource_location, 'sub32.png'), _("Subtract Tool"))
         self.rules_btn = self.toolbartools.addAction(
-            QtGui.QIcon(self.app.resource_location + '/rules32.png'), _("Rules Tool"))
+            _toolbar_icon(self.app.resource_location, 'rules32.png'), _("Rules Tool"))
         self.optimal_btn = self.toolbartools.addAction(
-            QtGui.QIcon(self.app.resource_location + '/open_excellon32.png'), _("Optimal Tool"))
+            _toolbar_icon(self.app.resource_location, 'open_excellon32.png'), _("Optimal Tool"))
 
         self.toolbartools.addSeparator()
 
         self.calculators_btn = self.toolbartools.addAction(
-            QtGui.QIcon(self.app.resource_location + '/calculator24.png'), _("Calculators Tool"))
+            _toolbar_icon(self.app.resource_location, 'calculator24.png'), _("Calculators Tool"))
         self.transform_btn = self.toolbartools.addAction(
-            QtGui.QIcon(self.app.resource_location + '/transform.png'), _("Transform Tool"))
+            _toolbar_icon(self.app.resource_location, 'transform.png'), _("Transform Tool"))
         self.qrcode_btn = self.toolbartools.addAction(
-            QtGui.QIcon(self.app.resource_location + '/qrcode32.png'), _("QRCode Tool"))
+            _toolbar_icon(self.app.resource_location, 'qrcode32.png'), _("QRCode Tool"))
         self.copperfill_btn = self.toolbartools.addAction(
-            QtGui.QIcon(self.app.resource_location + '/copperfill32.png'), _("Copper Thieving Tool"))
+            _toolbar_icon(self.app.resource_location, 'copperfill32.png'), _("Copper Thieving Tool"))
 
         self.fiducials_btn = self.toolbartools.addAction(
-            QtGui.QIcon(self.app.resource_location + '/fiducials_32.png'), _("Fiducials Tool"))
+            _toolbar_icon(self.app.resource_location, 'fiducials_32.png'), _("Fiducials Tool"))
         self.cal_btn = self.toolbartools.addAction(
-            QtGui.QIcon(self.app.resource_location + '/calibrate_32.png'), _("Calibration Tool"))
+            _toolbar_icon(self.app.resource_location, 'calibrate_32.png'), _("Calibration Tool"))
         self.punch_btn = self.toolbartools.addAction(
-            QtGui.QIcon(self.app.resource_location + '/punch32.png'), _("Punch Gerber Tool"))
+            _toolbar_icon(self.app.resource_location, 'punch32.png'), _("Punch Gerber Tool"))
         self.invert_btn = self.toolbartools.addAction(
-            QtGui.QIcon(self.app.resource_location + '/invert32.png'), _("Invert Gerber Tool"))
+            _toolbar_icon(self.app.resource_location, 'invert32.png'), _("Invert Gerber Tool"))
         self.corners_tool_btn = self.toolbartools.addAction(
-            QtGui.QIcon(self.app.resource_location + '/corners_32.png'), _("Corner Markers Tool"))
+            _toolbar_icon(self.app.resource_location, 'corners_32.png'), _("Corner Markers Tool"))
         self.etch_btn = self.toolbartools.addAction(
-            QtGui.QIcon(self.app.resource_location + '/etch_32.png'), _("Etch Compensation Tool"))
+            _toolbar_icon(self.app.resource_location, 'etch_32.png'), _("Etch Compensation Tool"))
 
         # ########################################################################
         # ################### Excellon Editor Toolbar ############################
         # ########################################################################
         self.select_drill_btn = self.exc_edit_toolbar.addAction(
-            QtGui.QIcon(self.app.resource_location + '/pointer32.png'), _("Select"))
+            _toolbar_icon(self.app.resource_location, 'pointer32.png'), _("Select"))
         self.add_drill_btn = self.exc_edit_toolbar.addAction(
-            QtGui.QIcon(self.app.resource_location + '/plus16.png'), _('Add Drill'))
+            _toolbar_icon(self.app.resource_location, 'plus16.png'), _('Add Drill'))
         self.add_drill_array_btn = self.exc_edit_toolbar.addAction(
-            QtGui.QIcon(self.app.resource_location + '/addarray16.png'), _('Add Drill Array'))
+            _toolbar_icon(self.app.resource_location, 'addarray16.png'), _('Add Drill Array'))
         self.resize_drill_btn = self.exc_edit_toolbar.addAction(
-            QtGui.QIcon(self.app.resource_location + '/resize16.png'), _('Resize Drill'))
+            _toolbar_icon(self.app.resource_location, 'resize16.png'), _('Resize Drill'))
         self.add_slot_btn = self.exc_edit_toolbar.addAction(
-            QtGui.QIcon(self.app.resource_location + '/slot26.png'), _('Add Slot'))
+            _toolbar_icon(self.app.resource_location, 'slot26.png'), _('Add Slot'))
         self.add_slot_array_btn = self.exc_edit_toolbar.addAction(
-            QtGui.QIcon(self.app.resource_location + '/slot_array26.png'), _('Add Slot Array'))
+            _toolbar_icon(self.app.resource_location, 'slot_array26.png'), _('Add Slot Array'))
         self.exc_edit_toolbar.addSeparator()
 
         self.copy_drill_btn = self.exc_edit_toolbar.addAction(
-            QtGui.QIcon(self.app.resource_location + '/copy32.png'), _('Copy Drill'))
+            _toolbar_icon(self.app.resource_location, 'copy32.png'), _('Copy Drill'))
         self.delete_drill_btn = self.exc_edit_toolbar.addAction(
-            QtGui.QIcon(self.app.resource_location + '/trash32.png'), _("Delete Drill"))
+            _toolbar_icon(self.app.resource_location, 'trash32.png'), _("Delete Drill"))
 
         self.exc_edit_toolbar.addSeparator()
         self.move_drill_btn = self.exc_edit_toolbar.addAction(
-            QtGui.QIcon(self.app.resource_location + '/move32.png'), _("Move Drill"))
+            _toolbar_icon(self.app.resource_location, 'move32.png'), _("Move Drill"))
 
         # ########################################################################
         # ################### Geometry Editor Toolbar ############################
         # ########################################################################
         self.geo_select_btn = self.geo_edit_toolbar.addAction(
-            QtGui.QIcon(self.app.resource_location + '/pointer32.png'), _("Select"))
+            _toolbar_icon(self.app.resource_location, 'pointer32.png'), _("Select"))
         self.geo_add_circle_btn = self.geo_edit_toolbar.addAction(
-            QtGui.QIcon(self.app.resource_location + '/circle32.png'), _('Add Circle'))
+            _toolbar_icon(self.app.resource_location, 'circle32.png'), _('Add Circle'))
         self.geo_add_arc_btn = self.geo_edit_toolbar.addAction(
-            QtGui.QIcon(self.app.resource_location + '/arc32.png'), _('Add Arc'))
+            _toolbar_icon(self.app.resource_location, 'arc32.png'), _('Add Arc'))
         self.geo_add_rectangle_btn = self.geo_edit_toolbar.addAction(
-            QtGui.QIcon(self.app.resource_location + '/rectangle32.png'), _('Add Rectangle'))
+            _toolbar_icon(self.app.resource_location, 'rectangle32.png'), _('Add Rectangle'))
 
         self.geo_edit_toolbar.addSeparator()
         self.geo_add_path_btn = self.geo_edit_toolbar.addAction(
-            QtGui.QIcon(self.app.resource_location + '/path32.png'), _('Add Path'))
+            _toolbar_icon(self.app.resource_location, 'path32.png'), _('Add Path'))
         self.geo_add_polygon_btn = self.geo_edit_toolbar.addAction(
-            QtGui.QIcon(self.app.resource_location + '/polygon32.png'), _('Add Polygon'))
+            _toolbar_icon(self.app.resource_location, 'polygon32.png'), _('Add Polygon'))
         self.geo_edit_toolbar.addSeparator()
         self.geo_add_text_btn = self.geo_edit_toolbar.addAction(
-            QtGui.QIcon(self.app.resource_location + '/text32.png'), _('Add Text'))
+            _toolbar_icon(self.app.resource_location, 'text32.png'), _('Add Text'))
         self.geo_add_buffer_btn = self.geo_edit_toolbar.addAction(
-            QtGui.QIcon(self.app.resource_location + '/buffer16-2.png'), _('Add Buffer'))
+            _toolbar_icon(self.app.resource_location, 'buffer16-2.png'), _('Add Buffer'))
         self.geo_add_paint_btn = self.geo_edit_toolbar.addAction(
-            QtGui.QIcon(self.app.resource_location + '/paint20_1.png'), _('Paint Shape'))
+            _toolbar_icon(self.app.resource_location, 'paint20_1.png'), _('Paint Shape'))
         self.geo_eraser_btn = self.geo_edit_toolbar.addAction(
-            QtGui.QIcon(self.app.resource_location + '/eraser26.png'), _('Eraser'))
+            _toolbar_icon(self.app.resource_location, 'eraser26.png'), _('Eraser'))
 
         self.geo_edit_toolbar.addSeparator()
         self.geo_union_btn = self.geo_edit_toolbar.addAction(
-            QtGui.QIcon(self.app.resource_location + '/union32.png'), _('Polygon Union'))
+            _toolbar_icon(self.app.resource_location, 'union32.png'), _('Polygon Union'))
         self.geo_explode_btn = self.geo_edit_toolbar.addAction(
-            QtGui.QIcon(self.app.resource_location + '/explode32.png'), _('Polygon Explode'))
+            _toolbar_icon(self.app.resource_location, 'explode32.png'), _('Polygon Explode'))
 
         self.geo_intersection_btn = self.geo_edit_toolbar.addAction(
-            QtGui.QIcon(self.app.resource_location + '/intersection32.png'), _('Polygon Intersection'))
+            _toolbar_icon(self.app.resource_location, 'intersection32.png'), _('Polygon Intersection'))
         self.geo_subtract_btn = self.geo_edit_toolbar.addAction(
-            QtGui.QIcon(self.app.resource_location + '/subtract32.png'), _('Polygon Subtraction'))
+            _toolbar_icon(self.app.resource_location, 'subtract32.png'), _('Polygon Subtraction'))
 
         self.geo_edit_toolbar.addSeparator()
         self.geo_cutpath_btn = self.geo_edit_toolbar.addAction(
-            QtGui.QIcon(self.app.resource_location + '/cutpath32.png'), _('Cut Path'))
+            _toolbar_icon(self.app.resource_location, 'cutpath32.png'), _('Cut Path'))
         self.geo_copy_btn = self.geo_edit_toolbar.addAction(
-            QtGui.QIcon(self.app.resource_location + '/copy32.png'), _("Copy Objects"))
+            _toolbar_icon(self.app.resource_location, 'copy32.png'), _("Copy Objects"))
         self.geo_delete_btn = self.geo_edit_toolbar.addAction(
-            QtGui.QIcon(self.app.resource_location + '/trash32.png'), _("Delete Shape"))
+            _toolbar_icon(self.app.resource_location, 'trash32.png'), _("Delete Shape"))
         self.geo_transform_btn = self.geo_edit_toolbar.addAction(
-            QtGui.QIcon(self.app.resource_location + '/transform.png'), _("Transformations"))
+            _toolbar_icon(self.app.resource_location, 'transform.png'), _("Transformations"))
 
         self.geo_edit_toolbar.addSeparator()
         self.geo_move_btn = self.geo_edit_toolbar.addAction(
-            QtGui.QIcon(self.app.resource_location + '/move32.png'), _("Move Objects"))
+            _toolbar_icon(self.app.resource_location, 'move32.png'), _("Move Objects"))
 
         # ########################################################################
         # ################### Gerber Editor Toolbar ##############################
         # ########################################################################
         self.grb_select_btn = self.grb_edit_toolbar.addAction(
-            QtGui.QIcon(self.app.resource_location + '/pointer32.png'), _("Select"))
+            _toolbar_icon(self.app.resource_location, 'pointer32.png'), _("Select"))
         self.grb_add_pad_btn = self.grb_edit_toolbar.addAction(
-            QtGui.QIcon(self.app.resource_location + '/aperture32.png'), _("Add Pad"))
+            _toolbar_icon(self.app.resource_location, 'aperture32.png'), _("Add Pad"))
         self.add_pad_ar_btn = self.grb_edit_toolbar.addAction(
-            QtGui.QIcon(self.app.resource_location + '/padarray32.png'), _('Add Pad Array'))
+            _toolbar_icon(self.app.resource_location, 'padarray32.png'), _('Add Pad Array'))
         self.grb_add_track_btn = self.grb_edit_toolbar.addAction(
-            QtGui.QIcon(self.app.resource_location + '/track32.png'), _("Add Track"))
+            _toolbar_icon(self.app.resource_location, 'track32.png'), _("Add Track"))
         self.grb_add_region_btn = self.grb_edit_toolbar.addAction(
-            QtGui.QIcon(self.app.resource_location + '/polygon32.png'), _("Add Region"))
+            _toolbar_icon(self.app.resource_location, 'polygon32.png'), _("Add Region"))
         self.grb_convert_poly_btn = self.grb_edit_toolbar.addAction(
-            QtGui.QIcon(self.app.resource_location + '/poligonize32.png'), _("Poligonize"))
+            _toolbar_icon(self.app.resource_location, 'poligonize32.png'), _("Poligonize"))
 
         self.grb_add_semidisc_btn = self.grb_edit_toolbar.addAction(
-            QtGui.QIcon(self.app.resource_location + '/semidisc32.png'), _("SemiDisc"))
+            _toolbar_icon(self.app.resource_location, 'semidisc32.png'), _("SemiDisc"))
         self.grb_add_disc_btn = self.grb_edit_toolbar.addAction(
-            QtGui.QIcon(self.app.resource_location + '/disc32.png'), _("Disc"))
+            _toolbar_icon(self.app.resource_location, 'disc32.png'), _("Disc"))
         self.grb_edit_toolbar.addSeparator()
 
         self.aperture_buffer_btn = self.grb_edit_toolbar.addAction(
-            QtGui.QIcon(self.app.resource_location + '/buffer16-2.png'), _('Buffer'))
+            _toolbar_icon(self.app.resource_location, 'buffer16-2.png'), _('Buffer'))
         self.aperture_scale_btn = self.grb_edit_toolbar.addAction(
-            QtGui.QIcon(self.app.resource_location + '/scale32.png'), _('Scale'))
+            _toolbar_icon(self.app.resource_location, 'scale32.png'), _('Scale'))
         self.aperture_markarea_btn = self.grb_edit_toolbar.addAction(
-            QtGui.QIcon(self.app.resource_location + '/markarea32.png'), _('Mark Area'))
+            _toolbar_icon(self.app.resource_location, 'markarea32.png'), _('Mark Area'))
         self.aperture_eraser_btn = self.grb_edit_toolbar.addAction(
-            QtGui.QIcon(self.app.resource_location + '/eraser26.png'), _('Eraser'))
+            _toolbar_icon(self.app.resource_location, 'eraser26.png'), _('Eraser'))
 
         self.grb_edit_toolbar.addSeparator()
         self.aperture_copy_btn = self.grb_edit_toolbar.addAction(
-            QtGui.QIcon(self.app.resource_location + '/copy32.png'), _("Copy"))
+            _toolbar_icon(self.app.resource_location, 'copy32.png'), _("Copy"))
         self.aperture_delete_btn = self.grb_edit_toolbar.addAction(
-            QtGui.QIcon(self.app.resource_location + '/trash32.png'), _("Delete"))
+            _toolbar_icon(self.app.resource_location, 'trash32.png'), _("Delete"))
         self.grb_transform_btn = self.grb_edit_toolbar.addAction(
-            QtGui.QIcon(self.app.resource_location + '/transform.png'), _("Transformations"))
+            _toolbar_icon(self.app.resource_location, 'transform.png'), _("Transformations"))
         self.grb_edit_toolbar.addSeparator()
         self.aperture_move_btn = self.grb_edit_toolbar.addAction(
-            QtGui.QIcon(self.app.resource_location + '/move32.png'), _("Move"))
+            _toolbar_icon(self.app.resource_location, 'move32.png'), _("Move"))
 
         self.corner_snap_btn.setVisible(False)
         self.snap_magnet.setVisible(False)
