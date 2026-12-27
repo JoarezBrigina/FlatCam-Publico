@@ -325,15 +325,17 @@ class ToolMove(AppTool):
         value = vector if redo or axis else (-vector[0], -vector[1])
         self.translate_objects(objects, value, redo=redo, undo=not redo, mirror_axis=axis)
 
-    def mirror_gerber(self, target, coordinate):
-        if (self.app.call_source != 'app' or self.app.command_active or self.app.tool_tab_locked
-                or target not in self.app.collection.get_list() or target.kind != 'gerber'
-                or not target.options['plot'] or not target.visible):
+    def mirror_objects(self, targets, reference, coordinate):
+        if self.app.call_source != 'app' or self.app.command_active or self.app.tool_tab_locked:
             return
-        xmin, ymin, xmax, ymax = target.bounds()
+        current = self.app.collection.get_list()
+        if not targets or any(obj not in current or obj.kind not in ('gerber', 'excellon')
+                              or not obj.options['plot'] or not obj.visible for obj in [reference] + targets):
+            return
+        xmin, ymin, xmax, ymax = reference.bounds()
         center = ((xmin + xmax) / 2, (ymin + ymax) / 2)
         # Transform's Flip X changes X by reflecting across the vertical axis.
-        self.translate_objects([target], center, mirror_axis={'X': 'Y', 'Y': 'X'}[coordinate])
+        self.translate_objects(targets, center, mirror_axis={'X': 'Y', 'Y': 'X'}[coordinate])
 
     def translate_objects(self, objects, vector, undo=False, redo=False, mirror_axis=None):
         if self.busy:
@@ -368,7 +370,7 @@ class ToolMove(AppTool):
             moved = []
             records = []
             try:
-                with self.app.proc_container.new(_("Espelhando Gerber…") if mirror_axis else _("Moving ...")):
+                with self.app.proc_container.new(_("Espelhando…") if mirror_axis else _("Moving ...")):
                     for obj in objects:
                         source = getattr(obj, 'source_file', None)
                         if apply_transform(obj) == 'fail':
@@ -393,7 +395,7 @@ class ToolMove(AppTool):
                         history.append((records, (dx, dy), mirror_axis))
                 self.app.inform.emit(_("[success] Movimento desfeito.") if undo else
                                      _("[success] Movimento refeito.") if redo else
-                                     _("[success] Gerber espelhado.") if mirror_axis else
+                                     _("[success] Espelhamento concluído.") if mirror_axis else
                                      _("[success] Movimento concluído."))
             except Exception:
                 log.exception("Movement failed")

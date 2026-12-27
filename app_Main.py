@@ -1527,7 +1527,7 @@ class App(QtCore.QObject):
         self.move_single_menu = QtWidgets.QMenu(_("Mover somente"), self.ui.popMenu)
         self.ui.popMenu.insertMenu(self.ui.popmenu_properties, self.move_single_menu)
         self.ui.popMenu.aboutToShow.connect(self.populate_move_single_menu)
-        self.mirror_menu = QtWidgets.QMenu(_("Espelhar Gerber"), self.ui.popMenu)
+        self.mirror_menu = QtWidgets.QMenu(_("Espelhar Gerber / Excellon"), self.ui.popMenu)
         self.ui.popMenu.insertMenu(self.ui.popmenu_properties, self.mirror_menu)
         self.ui.popMenu.aboutToShow.connect(self.populate_mirror_menu)
 
@@ -7168,14 +7168,28 @@ class App(QtCore.QObject):
         menu.menuAction().setVisible(self.call_source == 'app')
         if self.call_source != 'app':
             return
-        for obj in self.collection.get_list():
-            if obj.kind != 'gerber' or not obj.options['plot'] or not obj.visible:
-                continue
+        objects = [obj for obj in self.collection.get_list()
+                   if obj.kind in ('gerber', 'excellon') and obj.options['plot'] and obj.visible]
+        gerbers = [obj for obj in objects if obj.kind == 'gerber']
+        selected = self.collection.get_selected()
+        drills = [obj for obj in objects if obj.kind == 'excellon' and obj in selected]
+
+        def add_axes(parent, targets, reference):
+            for axis, label in [('X', _('Inverter X  ↔')), ('Y', _('Inverter Y  ↕'))]:
+                action = parent.addAction(label)
+                action.triggered.connect(lambda checked=False, coord=axis:
+                                         self.move_tool.mirror_objects(targets, reference, coord))
+
+        for obj in objects:
             name = obj.options['name'].replace('&', '&&')
-            for axis, label in [('X', _('Inverter X  ↔  pelo centro')), ('Y', _('Inverter Y  ↕  pelo centro'))]:
-                action = menu.addAction('%s  -  %s' % (label, name))
-                action.triggered.connect(lambda checked=False, target=obj, coord=axis:
-                                         self.move_tool.mirror_gerber(target, coord))
+            submenu = menu.addMenu('%s  -  %s' % (obj.kind.capitalize(), name))
+            add_axes(submenu.addMenu(_('Pelo próprio centro')), [obj], obj)
+            if obj.kind == 'excellon':
+                for gerber in gerbers:
+                    label = _('Pelo centro de %s') % gerber.options['name'].replace('&', '&&')
+                    add_axes(submenu.addMenu(label), [obj], gerber)
+            elif obj in selected and drills:
+                add_axes(submenu.addMenu(_('Com os Excellon selecionados')), [obj] + drills, obj)
         menu.setEnabled(bool(menu.actions()) and not self.tool_tab_locked and
                         not self.command_active and not self.move_tool.busy)
 

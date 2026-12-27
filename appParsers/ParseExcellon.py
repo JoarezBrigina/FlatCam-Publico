@@ -1392,8 +1392,9 @@ class Excellon(Geometry):
                 self.app.proc_container.update_view_text(' %d%%' % disp_number)
                 self.old_disp_number = disp_number
 
-        # Recreate geometry
-        self.create_geometry()
+        # The tool geometries are already mirrored. Rebuilding them would reset
+        # the machining settings stored in each tool's data.
+        self.solid_geometry = [shape for tool in self.tools.values() for shape in tool['solid_geometry']]
         self.app.proc_container.new_text = ''
 
     def skew(self, angle_x=None, angle_y=None, point=None):
