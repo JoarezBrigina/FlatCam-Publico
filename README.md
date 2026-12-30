@@ -5,6 +5,8 @@ Based on FlatCAM:
 
 ## FlatCAM 9.0 Beta — Movimente e espelhe o desenho da placa
 
+**Joarez Brigina desenvolveu as melhorias desta versão com a ajuda do Codex, a IA de programação da OpenAI.**
+
 - **Mover com o mouse** — selecione o objeto, acione a ferramenta de movimento e arraste o desenho para a nova posição.
 - **Inverter X ou Y** — no menu **Espelhar Gerber / Excellon**, inverta o desenho na horizontal ou na vertical. Para placas dupla face, use o centro do Gerber como referência comum para o cobre e a furação.
 

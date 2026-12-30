@@ -1,5 +1,7 @@
 # FlatCAM 9.0 Beta — mudanças desta versão
 
+**Melhorias desenvolvidas por Joarez Brigina com a ajuda do Codex, a IA de programação da OpenAI.**
+
 ## Mover o desenho com o mouse
 
 Selecione o objeto e acione a ferramenta de movimento. **Arraste o desenho até a nova posição** ou clique na origem e depois no destino. O menu **Mover somente** permite escolher um objeto individual. Pressione **Esc** para cancelar.
