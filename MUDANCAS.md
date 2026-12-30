@@ -1,6 +1,18 @@
 # FlatCAM 9.0 Beta — mudanças desta versão
 
-Esta versão adapta o fluxo de fabricação de placas de circuito impresso para quem usa o LightBurn na gravação e uma CNC com troca manual de brocas na furação.
+## Mover o desenho com o mouse
+
+Selecione o objeto e acione a ferramenta de movimento. **Arraste o desenho até a nova posição** ou clique na origem e depois no destino. O menu **Mover somente** permite escolher um objeto individual. Pressione **Esc** para cancelar.
+
+## Inverter X ou Y para alinhar a dupla face
+
+No menu **Espelhar Gerber / Excellon**, escolha o objeto e a direção da inversão.
+
+- **Inverter X ↔** troca a esquerda pela direita.
+- **Inverter Y ↕** troca a parte de cima pela de baixo.
+- Para manter os furos alinhados com o cobre, espelhe o Excellon pelo centro do Gerber ou selecione o Gerber e os Excellon e use **Com os Excellon selecionados**. O espelhamento preserva os parâmetros de usinagem das ferramentas Excellon.
+
+**Ctrl+Z** e **Ctrl+Y** desfazem e refazem movimentos, espelhamentos e exclusões de objetos Gerber.
 
 ## Filme positivo com furos para o LightBurn
 
@@ -15,13 +27,6 @@ Esta versão adapta o fluxo de fabricação de placas de circuito impresso para 
 - A ferramenta avisa se os grupos que usam a mesma broca têm parâmetros de usinagem incompatíveis. Os rasgos entram na exportação quando a conversão em furos está ativada.
 - A ferramenta de furação carrega automaticamente os parâmetros de Geometria, incluindo profundidade de corte, profundidade por passada, altura de deslocamento, Z inicial e final, posição final XY, avanço Z e rotação do spindle. Também usa o pré-processador de Geometria quando ele é compatível com a furação.
 - A ordenação das ferramentas preserva os grupos de mesmo diâmetro e evita duplicar a contagem de furos.
-
-## Posicionamento e alinhamento de placas dupla face
-
-- Arraste o desenho ou clique na origem e no destino para mover objetos. **Esc** cancela a operação. O menu **Mover somente** permite escolher um objeto individual.
-- Em **Espelhar Gerber / Excellon**, use **Inverter X** ou **Inverter Y**. É possível espelhar um Excellon pelo centro do Gerber ou espelhar o Gerber e os Excellon selecionados juntos, usando a mesma referência.
-- O espelhamento preserva os parâmetros de usinagem das ferramentas Excellon.
-- **Ctrl+Z** e **Ctrl+Y** desfazem e refazem movimentos, espelhamentos e exclusões de objetos Gerber.
 
 ## Interface e inicialização
 
