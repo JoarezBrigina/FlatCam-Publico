@@ -36,7 +36,7 @@ Use **Ctrl+Z** para desfazer a última operação e **Ctrl+Y** para refazê-la. 
 
 ## Furação com troca manual de brocas
 
-- Em **Furação**, use **Exportar .nc por diâmetro…** para selecionar as ferramentas e informar o diâmetro real de cada broca. O FlatCAM grava um arquivo de G-code por diâmetro na pasta escolhida.
+- Em **Furação**, use **Exportar .nc por diâmetro…** para selecionar as ferramentas e informar o diâmetro real de cada broca. O FlatCAM grava um arquivo de código G para cada diâmetro de ferramenta ou broca escolhido.
 - Por exemplo, se os furos de 0,90 e 0,95 mm forem feitos com a mesma broca de 1,00 mm, informe 1,00 mm nas duas linhas. Os furos serão reunidos no mesmo arquivo. O Excellon original é preservado.
 - A ferramenta avisa se os grupos que usam a mesma broca têm parâmetros de usinagem incompatíveis. Os rasgos entram na exportação quando a conversão em furos está ativada.
 - A ferramenta de furação carrega automaticamente os parâmetros de Geometria, incluindo profundidade de corte, profundidade por passada, altura de deslocamento, Z inicial e final, posição final XY, avanço Z e rotação do spindle. Também usa o pré-processador de Geometria quando ele é compatível com a furação.
