@@ -3,12 +3,15 @@ Based on FlatCAM:
 2D Computer-Aided PCB Manufacturing by (c) 2014-2016 Juan Pablo Caram
 =====================================================================
 
-## FlatCAM 9.0 Beta — Movimente e espelhe o desenho da placa
+## FlatCAM 9.0 Beta — Mover, espelhar, desfazer e refazer
 
 **Joarez Brigina desenvolveu as melhorias desta versão com a ajuda do Codex, a IA de programação da OpenAI.**
 
-- **Mover com o mouse** — selecione o objeto, acione a ferramenta de movimento e arraste o desenho para a nova posição.
-- **Inverter X ou Y** — no menu **Espelhar Gerber / Excellon**, inverta o desenho na horizontal ou na vertical. Para placas dupla face, use o centro do Gerber como referência comum para o cobre e a furação.
+**Clique com o botão direito na área de desenho** para abrir o menu de contexto (pop-up) com as opções de movimento e espelhamento.
+
+- **Mover com o mouse** — escolha **Mover somente**, selecione o objeto pelo nome e arraste o desenho até a nova posição.
+- **Inverter X ou Y** — em **Espelhar Gerber / Excellon**, escolha o objeto e use **Inverter X ↔** ou **Inverter Y ↕**. Para placas dupla face, use o centro do Gerber como referência comum para o cobre e a furação.
+- **Desfazer e refazer** — use **Ctrl+Z** e **Ctrl+Y** ou os botões da barra de ferramentas para desfazer e refazer movimentos, espelhamentos e exclusões de objetos Gerber.
 
 [Lista completa de mudanças em português](MUDANCAS.md)
 

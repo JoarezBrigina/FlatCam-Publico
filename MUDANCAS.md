@@ -2,9 +2,13 @@
 
 **Melhorias desenvolvidas por Joarez Brigina com a ajuda do Codex, a IA de programação da OpenAI.**
 
+## Menu do botão direito
+
+Na área de desenho, **clique com o botão direito do mouse** para abrir o menu de contexto (pop-up). As opções **Mover somente** e **Espelhar Gerber / Excellon** listam os objetos visíveis que podem ser usados em cada operação.
+
 ## Mover o desenho com o mouse
 
-Selecione o objeto e acione a ferramenta de movimento. **Arraste o desenho até a nova posição** ou clique na origem e depois no destino. O menu **Mover somente** permite escolher um objeto individual. Pressione **Esc** para cancelar.
+Escolha **Mover somente** e clique no nome do Gerber, Excellon ou objeto de Geometria que deseja mover. **Arraste o desenho até a nova posição** ou clique na origem e depois no destino. Pressione **Esc** para cancelar.
 
 ## Inverter X ou Y para alinhar a dupla face
 
@@ -14,7 +18,9 @@ No menu **Espelhar Gerber / Excellon**, escolha o objeto e a direção da invers
 - **Inverter Y ↕** troca a parte de cima pela de baixo.
 - Para manter os furos alinhados com o cobre, espelhe o Excellon pelo centro do Gerber ou selecione o Gerber e os Excellon e use **Com os Excellon selecionados**. O espelhamento preserva os parâmetros de usinagem das ferramentas Excellon.
 
-**Ctrl+Z** e **Ctrl+Y** desfazem e refazem movimentos, espelhamentos e exclusões de objetos Gerber.
+## Desfazer e refazer
+
+Use **Ctrl+Z** para desfazer a última operação e **Ctrl+Y** para refazê-la. Os dois comandos também estão no menu **Editar** e na barra de ferramentas. O histórico inclui movimentos, espelhamentos e exclusões de objetos Gerber.
 
 ## Filme positivo com furos para o LightBurn
 
