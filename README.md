@@ -5,6 +5,10 @@ Based on FlatCAM:
 
 ## FlatCAM 9.0 Beta — Mover, espelhar, desfazer e refazer
 
+**[Baixar FlatCAM para Windows 64 bits (.exe)](https://github.com/JoarezBrigina/FlatCam-Publico/releases/download/v9.0-beta/FlatCAM-9.0-Beta-Windows-x64.exe)** · [Notas da versão](https://github.com/JoarezBrigina/FlatCam-Publico/releases/tag/v9.0-beta)
+
+O executável inclui o Python e as bibliotecas necessárias. Baixe o arquivo e abra com um duplo clique. A inicialização pode levar alguns segundos enquanto o programa extrai os arquivos temporários.
+
 **Joarez Brigina desenvolveu as melhorias desta versão com a ajuda do Codex, a IA de programação da OpenAI.**
 
 **Clique com o botão direito na área de desenho** para abrir o menu de contexto (pop-up) com as opções de movimento e espelhamento.
