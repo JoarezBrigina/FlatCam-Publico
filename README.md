@@ -10,6 +10,7 @@ Based on FlatCAM:
 **Clique com o botão direito na área de desenho** para abrir o menu de contexto (pop-up) com as opções de movimento e espelhamento.
 
 - **Mover com o mouse** — escolha **Mover somente**, selecione o objeto pelo nome e arraste o desenho até a nova posição.
+- **Ajuste fino em Transformações** — nas propriedades do objeto, informe o deslocamento em X e Y e clique em **Deslocar**. Por exemplo, `(0.10, -0.05)` move o desenho 0,10 mm para a direita e 0,05 mm para baixo em um projeto em milímetros.
 - **Inverter X ou Y** — em **Espelhar Gerber / Excellon**, escolha o objeto e use **Inverter X ↔** ou **Inverter Y ↕**. Para placas dupla face, use o centro do Gerber como referência comum para o cobre e a furação.
 - **Desfazer e refazer** — use **Ctrl+Z** e **Ctrl+Y** ou os botões da barra de ferramentas para desfazer e refazer movimentos, espelhamentos e exclusões de objetos Gerber.
 

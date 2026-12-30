@@ -10,6 +10,12 @@ Na área de desenho, **clique com o botão direito do mouse** para abrir o menu 
 
 Escolha **Mover somente** e clique no nome do Gerber, Excellon ou objeto de Geometria que deseja mover. **Arraste o desenho até a nova posição** ou clique na origem e depois no destino. Pressione **Esc** para cancelar.
 
+## Ajuste fino da posição em Transformações
+
+Depois de arrastar o desenho, selecione o objeto e abra suas propriedades. Na seção **Transformações**, digite o deslocamento no campo `(X, Y)` e clique em **Deslocar** ou pressione **Enter**. Os valores indicam quanto mover a partir da posição atual, nas unidades do projeto.
+
+Em um projeto em milímetros, use `(0.10, -0.05)` para mover 0,10 mm para a direita e 0,05 mm para baixo. Para ajustar só um eixo, deixe o outro em zero. Por exemplo, `(0, 0.10)` move o desenho 0,10 mm para cima.
+
 ## Inverter X ou Y para alinhar a dupla face
 
 No menu **Espelhar Gerber / Excellon**, escolha o objeto e a direção da inversão.
