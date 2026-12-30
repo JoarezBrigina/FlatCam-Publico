@@ -3,7 +3,7 @@ Based on FlatCAM:
 2D Computer-Aided PCB Manufacturing by (c) 2014-2016 Juan Pablo Caram
 =====================================================================
 
-## FlatCAM 9.0 Beta — Mover, espelhar, desfazer e refazer
+## FlatCAM 9.0 Beta — Mover e espelhar com o mouse, desfazer e refazer
 
 **[Baixar FlatCAM para Windows 64 bits (.exe)](https://github.com/JoarezBrigina/FlatCam-Publico/releases/download/v9.0-beta/FlatCAM-9.0-Beta-Windows-x64.exe)** · [Notas da versão](https://github.com/JoarezBrigina/FlatCam-Publico/releases/tag/v9.0-beta)
 
