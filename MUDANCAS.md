@@ -44,6 +44,6 @@ Use **Ctrl+Z** para desfazer a última operação e **Ctrl+Y** para refazê-la. 
 
 ## Interface e inicialização
 
-- Os ícones das barras de ferramentas ganharam cores para facilitar a identificação dos comandos.
+- Os ícones das barras de ferramentas ganharam cores diferentes para facilitar a identificação dos comandos.
 - A inicialização e a abertura de arquivos Gerber evitam duplicar as conexões dos botões da barra de ferramentas.
 - No Windows, **Abrir FlatCAM.bat** inicia o programa pelo ambiente Python local `.venv-flatcam`, quando já instalado.
